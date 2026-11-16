@@ -1,10 +1,10 @@
-=== DietPress ===
+=== DietPress – Page Cache, Speed & Performance Optimization ===
 Contributors: fernandot, ayudawp
 Tags: performance, cache, optimization, cleanup, speed
 Requires at least: 6.3
 Requires PHP: 7.4
 Tested up to: 7.1
-Stable tag: 3.7.3
+Stable tag: 3.7.4
 License: GPLv2+
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -311,6 +311,16 @@ With the accelerator on, the cookies, media types and URL patterns those filters
 
 == Changelog ==
 
+= 3.7.4 =
+Renames the plugin after what it does. Cached pages now declare that they depend on Accept, feeds and pages of visitors with a password or comment cookie are no longer public, and early changes to categories or products empty the cache. On nginx, paste the rules again.
+
+* Improved: The plugin is now listed as DietPress – Page Cache, Speed & Performance Optimization, here and on the Plugins screen, so its name says what it does. The menu, the settings and everything else keep the name DietPress.
+* Fix: The pages the page cache serves, and the ones it is about to store, now say that they depend on the Accept header, and on the device as well when there is a separate cache for mobile. A request for Markdown at the same address, which plugins like VigIA answer, never gets the stored copy, and a cache in front of the site needs to know that to keep the two apart. With the accelerator on nginx, the Cache tab asks to paste the rules again.
+* Fix: With Optimize RSS feeds on, the feed no longer goes out marked as public for a visitor who arrives with a cookie that keeps them out of the page cache. The one that mattered is the cookie of a post unlocked with its password, because WordPress then prints its content in the feed. The same goes for a cookie that another plugin sets while the feed is printed.
+* Fix: With a lifetime chosen for HTML pages under browser caching, a visitor who arrives with one of those cookies gets the page as private, with the same lifetime. A commenter is the common case: WordPress fills the comment form with their name and email, and the page went out as public. So does a response that sets a cookie and redirects before the page is built, which went out as public too. Sites with the default, no lifetime for HTML, were not affected.
+* Fix: When another plugin changed a category or a tag on init before WordPress had registered its own taxonomies, the page cache emptied the home page and kept serving the archive. It now empties the whole cache at the end of that request. A post of a type that is registered on init, such as a WooCommerce product, deleted or changed earlier than that now empties it as well, while a post of a type with no public pages still leaves it alone.
+* Fix: The note shown after emptying the cache from the DietPress menu now appears only with the figure the purge wrote. Changing the number in the address no longer brings it up.
+
 = 3.7.3 =
 Fixes a fatal error when another plugin deletes or edits a term before WordPress has finished loading, as some WPML upgrade routines do. The page cache now empties itself completely after such a change.
 
@@ -365,8 +375,8 @@ For older changelog entries, please check the [changelog.txt](https://plugins.sv
 
 == Upgrade Notice ==
 
-= 3.7.3 =
-Fixes a fatal error when another plugin deletes or edits a term before WordPress has finished loading, as some WPML upgrade routines do. The page cache now empties itself completely after such a change.
+= 3.7.4 =
+Renames the plugin after what it does. Cached pages now declare that they depend on Accept, feeds and pages of visitors with a password or comment cookie are no longer public, and early changes to categories or products empty the cache. On nginx, paste the rules again.
 
 == Support ==
 

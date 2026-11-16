@@ -23,6 +23,9 @@ class Core_Diet_Cache_Purge {
 	/** @var bool Whether the whole cache is already due to be emptied when this request ends. */
 	private $purge_all_pending = false;
 
+	/** @var array Post types with a post changed before they were registered, as name => true. */
+	private $unregistered = array();
+
 	/**
 	 * Constructor.
 	 *
@@ -130,13 +133,89 @@ class Core_Diet_Cache_Purge {
 	 * plugins_loaded took sites down this way. Between the two, the link that
 	 * comes out is not the address the copy was stored under either: core
 	 * registers its own taxonomies without rewrite rules until init
-	 * (create_initial_taxonomies(), wp-includes/taxonomy.php:30 in 7.1.4), which
-	 * is the same test made here, and plugins register theirs on init.
+	 * (create_initial_taxonomies(), wp-includes/taxonomy.php:30 in 7.1.4), and
+	 * plugins register theirs on init.
+	 *
+	 * Not on init itself either until core has registered them again, on
+	 * priority 0 (wp-includes/default-filters.php:683 in 7.1.4). Up to 3.7.3 a
+	 * category changed from a callback on a negative priority got ?cat=N for a
+	 * link, and the archive stored under its pretty address stayed served while
+	 * the front page was emptied in its place. Priority 0 counts as too early as
+	 * well: a callback there may run before core's, or after it.
 	 *
 	 * @return bool
 	 */
 	private function links_ready() {
-		return did_action( 'init' ) > 0;
+		if ( ! did_action( 'init' ) ) {
+			return false;
+		}
+
+		if ( ! doing_action( 'init' ) ) {
+			return true;
+		}
+
+		global $wp_filter;
+
+		return isset( $wp_filter['init'] ) && $wp_filter['init'] instanceof WP_Hook && $wp_filter['init']->current_priority() > 0;
+	}
+
+	/**
+	 * Decide at the end of the request on a post type that is not registered yet.
+	 *
+	 * Plugins register their post types on init, and WooCommerce its products
+	 * on priority 5. A product deleted before that was taken for something with
+	 * no public pages, and nothing was purged (pending since 3.7.2). Treating
+	 * every unknown type as public would be worse: a plugin that writes its
+	 * private log entries on plugins_loaded would empty the cache on every
+	 * request. So the name is kept, and when the request ends, with every type
+	 * registered, a public one empties the whole cache, the same as any other
+	 * change made before init (purge_all_at_shutdown()). A request that stops
+	 * before init never learns what the type was, and leaves the copies to
+	 * expire.
+	 *
+	 * Terms do not need this: core refuses to edit or delete a term of a
+	 * taxonomy that is not registered yet, because term_exists() asks
+	 * get_terms(), which returns an error for it (wp-includes/taxonomy.php:1347
+	 * in 7.1.4), and wp_update_term() checks the taxonomy itself.
+	 *
+	 * @param string $type Post type name.
+	 */
+	private function decide_at_shutdown( $type ) {
+		// Once WordPress has loaded, a type nobody registered never will be.
+		if ( did_action( 'wp_loaded' ) || '' === $type ) {
+			return;
+		}
+
+		if ( ! $this->unregistered ) {
+			add_action( 'shutdown', array( $this, 'purge_for_unregistered' ), 0 );
+		}
+
+		$this->unregistered[ $type ] = true;
+	}
+
+	/**
+	 * Empty the whole cache if a post type changed before it was registered is public.
+	 *
+	 * Shutdown priority 0, like purge_all_at_shutdown(), ahead of the flush that
+	 * stores the page of this very request.
+	 */
+	public function purge_for_unregistered() {
+		$types              = array_keys( $this->unregistered );
+		$this->unregistered = array();
+
+		// The other path is emptying everything at this same priority already.
+		if ( $this->purge_all_pending ) {
+			return;
+		}
+
+		foreach ( $types as $type ) {
+			$object = get_post_type_object( $type );
+			if ( $object && ( $object->public || $object->publicly_queryable ) ) {
+				$this->purge_all_pending = true;
+				$this->purge_all();
+				return;
+			}
+		}
 	}
 
 	/**
@@ -531,8 +610,12 @@ class Core_Diet_Cache_Purge {
 		}
 
 		$type = get_post_type_object( $post->post_type );
+		if ( ! $type ) {
+			$this->decide_at_shutdown( (string) $post->post_type );
+			return false;
+		}
 
-		return $type && ( $type->public || $type->publicly_queryable );
+		return $type->public || $type->publicly_queryable;
 	}
 
 	/**

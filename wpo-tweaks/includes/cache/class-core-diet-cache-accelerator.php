@@ -685,8 +685,9 @@ class Core_Diet_Cache_Accelerator {
 		$l[] = '	charset ' . $charset . ';';
 		$l[] = '	add_header Cache-Control "' . $cache_control . '" always;';
 		$l[] = '	add_header X-DietPress-Cache "HIT-STATIC" always;';
-		if ( ! empty( $c['mobile'] ) ) {
-			$l[] = '	add_header Vary "Sec-CH-UA-Mobile, User-Agent" always;';
+		$vary = self::vary_value( ! empty( $c['mobile'] ), ! empty( $c['accept'] ) );
+		if ( '' !== $vary ) {
+			$l[] = '	add_header Vary "' . $vary . '" always;';
 		}
 		$l[] = '}';
 		$l[] = '';
@@ -725,9 +726,10 @@ class Core_Diet_Cache_Accelerator {
 	 * @param string $cache_control Value of the Cache-Control header.
 	 * @param string $charset       Charset of the site.
 	 * @param bool   $vary_device   Whether a URL has a phone copy and a desktop one.
+	 * @param bool   $vary_accept   Whether some Accept types never get the copy.
 	 * @return string
 	 */
-	public static function get_cache_dir_rules( $serving, $cache_control = 'max-age=0, must-revalidate', $charset = 'UTF-8', $vary_device = false ) {
+	public static function get_cache_dir_rules( $serving, $cache_control = 'max-age=0, must-revalidate', $charset = 'UTF-8', $vary_device = false, $vary_accept = false ) {
 		if ( ! $serving ) {
 			return self::DENY_RULES;
 		}
@@ -736,6 +738,7 @@ class Core_Diet_Cache_Accelerator {
 		$charset       = preg_replace( '/[^A-Za-z0-9_-]/', '', $charset );
 		$charset       = '' === $charset ? 'UTF-8' : $charset;
 		$names         = '^index(-ns)?(-mobile)?(-https)?\.[0-9]{10}\.html$';
+		$vary          = self::vary_value( $vary_device, $vary_accept );
 
 		// Only the internal redirect of the accelerator rules may reach a name,
 		// never a request for its address. Granting it to everybody would also
@@ -750,8 +753,32 @@ class Core_Diet_Cache_Accelerator {
 			. "<IfModule mod_authz_core.c>\n\tRequire all denied\n\t<FilesMatch \"{$names}\">\n\t\tRequire env REDIRECT_" . self::CLOCK_VAR . "\n\t</FilesMatch>\n</IfModule>\n"
 			. "<IfModule !mod_authz_core.c>\n\tOrder allow,deny\n\tDeny from all\n\t<FilesMatch \"{$names}\">\n\t\tOrder allow,deny\n\t\tAllow from env=REDIRECT_" . self::CLOCK_VAR . "\n\t</FilesMatch>\n</IfModule>\n"
 			. "<IfModule mod_expires.c>\n\tExpiresActive Off\n</IfModule>\n"
-			. "<IfModule mod_headers.c>\n\t<FilesMatch \"{$names}\">\n\t\tHeader always set Cache-Control \"{$cache_control}\"\n\t\tHeader always set X-DietPress-Cache \"HIT-STATIC\"\n" . ( $vary_device ? "\t\tHeader always set Vary \"Sec-CH-UA-Mobile, User-Agent\"\n" : '' ) . "\t</FilesMatch>\n</IfModule>\n"
+			. "<IfModule mod_headers.c>\n\t<FilesMatch \"{$names}\">\n\t\tHeader always set Cache-Control \"{$cache_control}\"\n\t\tHeader always set X-DietPress-Cache \"HIT-STATIC\"\n" . ( '' !== $vary ? "\t\tHeader always set Vary \"{$vary}\"\n" : '' ) . "\t</FilesMatch>\n</IfModule>\n"
 			. "AddDefaultCharset {$charset}\n";
+	}
+
+	/**
+	 * The Vary a copy served by the server sends, the same one PHP sends.
+	 *
+	 * Built from the two booleans and not from the list in the engine, so the
+	 * rules depend only on what they are given; the names are the ones
+	 * Core_Diet_Cache_Engine::get_vary_request_headers() returns.
+	 *
+	 * @param bool $device Whether a URL has a phone copy and a desktop one.
+	 * @param bool $accept Whether some Accept types never get the copy.
+	 * @return string Empty when the copy depends on nothing.
+	 */
+	private static function vary_value( $device, $accept ) {
+		$vary = array();
+		if ( $device ) {
+			$vary[] = 'Sec-CH-UA-Mobile';
+			$vary[] = 'User-Agent';
+		}
+		if ( $accept ) {
+			$vary[] = 'Accept';
+		}
+
+		return implode( ', ', $vary );
 	}
 
 	/**
@@ -767,7 +794,7 @@ class Core_Diet_Cache_Accelerator {
 			return self::DENY_RULES;
 		}
 
-		return self::get_cache_dir_rules( true, self::hit_cache_control(), (string) get_bloginfo( 'charset' ), Core_Diet_Cache_Settings::get_instance()->is_enabled( 'separate_mobile' ) );
+		return self::get_cache_dir_rules( true, self::hit_cache_control(), (string) get_bloginfo( 'charset' ), Core_Diet_Cache_Settings::get_instance()->is_enabled( 'separate_mobile' ), (bool) Core_Diet_Cache_Engine::get_bypass_accept_types() );
 	}
 
 	/**

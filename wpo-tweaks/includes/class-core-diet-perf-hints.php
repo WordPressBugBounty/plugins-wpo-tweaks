@@ -11,6 +11,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Core_Diet_Perf_Hints {
 
+	/** @var string Cache-Control of a feed that is the same for everybody. */
+	const FEED_CACHE_CONTROL = 'public, max-age=3600';
+
+	/** @var string The same lifetime, for a feed that set a cookie while it was printed. */
+	const FEED_PRIVATE_CACHE_CONTROL = 'private, max-age=3600';
+
 	/** @var Core_Diet_Settings */
 	private $settings;
 
@@ -274,27 +280,111 @@ class Core_Diet_Perf_Hints {
 	public function core_diet_feed_cache_control() {
 		$sent = function_exists( 'headers_list' ) ? headers_list() : array();
 
-		if ( ! self::feed_may_be_public( $sent, is_user_logged_in(), defined( 'DONOTCACHEPAGE' ) && DONOTCACHEPAGE ) ) {
+		if ( ! self::feed_may_be_public( $sent, is_user_logged_in(), defined( 'DONOTCACHEPAGE' ) && DONOTCACHEPAGE, self::request_has_personal_cookie() ) ) {
 			return;
 		}
 
-		header( 'Cache-Control: public, max-age=3600' );
+		header( 'Cache-Control: ' . self::FEED_CACHE_CONTROL );
+
+		// A cookie set while the feed is printed, after this priority 1, would
+		// leave with the public header already on (pending since 3.7.2). The
+		// feed goes through a buffer, and its callback takes the header back.
+		ob_start( array( __CLASS__, 'keep_cookie_feed_unmarked' ) );
+	}
+
+	/**
+	 * Output buffer callback: take the public header back if a cookie has appeared.
+	 *
+	 * Called at the end of the feed, and before that whenever something
+	 * flushes it, the last moment the headers can still change. The feed then
+	 * goes out private, with the same lifetime, and not without a header: a
+	 * feed carries Last-Modified, which a cache in front can guess a lifetime
+	 * from, and this response carries a visitor's cookie (cross review of
+	 * 3.7.4). Only reads and writes headers; nothing in an output buffer
+	 * handler may fire a hook or open a buffer of its own.
+	 *
+	 * @param string $buffer The feed, or the part of it being flushed.
+	 * @return string The same, untouched.
+	 */
+	public static function keep_cookie_feed_unmarked( $buffer ) {
+		if ( headers_sent() || ! function_exists( 'headers_list' ) ) {
+			return $buffer;
+		}
+
+		if ( self::should_unmark_feed( headers_list() ) ) {
+			header( 'Cache-Control: ' . self::FEED_PRIVATE_CACHE_CONTROL );
+		}
+
+		return $buffer;
+	}
+
+	/**
+	 * Whether the public header of a feed has to go.
+	 *
+	 * Only when the response sets a cookie and the Cache-Control going out is
+	 * still the one this class wrote. One something else sent since is left
+	 * alone, as it would have been before the feed was printed.
+	 *
+	 * @param array $sent Header lines, as headers_list() returns them.
+	 * @return bool
+	 */
+	private static function should_unmark_feed( array $sent ) {
+		$cookie = false;
+		$found  = array();
+
+		foreach ( $sent as $header ) {
+			if ( 0 === stripos( $header, 'set-cookie:' ) ) {
+				$cookie = true;
+			} elseif ( 0 === stripos( $header, 'cache-control:' ) ) {
+				$found[] = trim( substr( $header, strlen( 'cache-control:' ) ) );
+			}
+		}
+
+		return $cookie && array( self::FEED_CACHE_CONTROL ) === $found;
+	}
+
+	/**
+	 * Whether the visitor arrived with a cookie that makes the feed theirs.
+	 *
+	 * The same list the page cache keeps visitors out with. The one that
+	 * matters most here is the cookie of a post unlocked with its password:
+	 * WordPress then prints the protected content in the feed too, and up to
+	 * 3.7.3 that feed went out public for an hour (cross review of 3.7.2). A
+	 * currency cookie can change the prices a product feed shows, and a site
+	 * that adds its own cookies through the filter gets them here as well.
+	 *
+	 * @return bool
+	 */
+	private static function request_has_personal_cookie() {
+		if ( empty( $_COOKIE ) ) {
+			return false;
+		}
+
+		// The page cache may be off, and its engine not loaded. The file only
+		// declares the class.
+		if ( ! class_exists( 'Core_Diet_Cache_Engine', false ) ) {
+			require_once CORE_DIET_DIR . 'includes/cache/class-core-diet-cache-engine.php';
+		}
+
+		return Core_Diet_Cache_Engine::request_has_bypass_cookie();
 	}
 
 	/**
 	 * Whether a feed may be marked as public.
 	 *
-	 * Not for a logged in visitor, not for a response that has declared itself
+	 * Not for a logged in visitor or one carrying a cookie that keeps them out
+	 * of the page cache, not for a response that has declared itself
 	 * uncacheable or sets a cookie, and not over a Cache-Control that already
 	 * says the response is for one visitor or must not be kept.
 	 *
-	 * @param array $sent         Header lines, as headers_list() returns them.
-	 * @param bool  $logged_in    Whether the visitor is logged in.
-	 * @param bool  $do_not_cache Whether DONOTCACHEPAGE is set.
+	 * @param array $sent            Header lines, as headers_list() returns them.
+	 * @param bool  $logged_in       Whether the visitor is logged in.
+	 * @param bool  $do_not_cache    Whether DONOTCACHEPAGE is set.
+	 * @param bool  $personal_cookie Whether the request carries such a cookie.
 	 * @return bool
 	 */
-	private static function feed_may_be_public( array $sent, $logged_in, $do_not_cache ) {
-		if ( $logged_in || $do_not_cache ) {
+	private static function feed_may_be_public( array $sent, $logged_in, $do_not_cache, $personal_cookie = false ) {
+		if ( $logged_in || $do_not_cache || $personal_cookie ) {
 			return false;
 		}
 

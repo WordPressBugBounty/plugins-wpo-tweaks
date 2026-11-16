@@ -369,17 +369,10 @@ class Core_Diet_Cache_Engine {
 		// here would change nothing for a visitor who already has it.
 		header( 'Cache-Control: ' . Core_Diet_Cache_Accelerator::hit_cache_control() );
 
-		$vary = array();
-		if ( $compress ) {
-			$vary[] = 'Accept-Encoding';
-		}
-		// With a separate mobile cache the same address has a phone copy and a
-		// desktop one, and whatever caches in front (a CDN, a proxy) has to know,
-		// or it hands one of them to everybody. The server rules say the same.
-		if ( $this->settings->is_enabled( 'separate_mobile' ) ) {
-			$vary[] = 'Sec-CH-UA-Mobile';
-			$vary[] = 'User-Agent';
-		}
+		// Accept-Encoding here because PHP itself picks the compressed copy. The
+		// rest is what the server rules say too (get_vary_request_headers()).
+		$vary = $compress ? array( 'Accept-Encoding' ) : array();
+		$vary = array_merge( $vary, self::get_vary_request_headers( $this->settings->is_enabled( 'separate_mobile' ) ) );
 		if ( $vary ) {
 			header( 'Vary: ' . implode( ', ', $vary ) );
 		}
@@ -497,15 +490,24 @@ class Core_Diet_Cache_Engine {
 		$this->ttl          = $this->settings->get_ttl();
 		$this->compress     = $this->settings->is_enabled( 'precompress_gzip' ) && function_exists( 'gzencode' );
 		$this->clock_offset = Core_Diet_Cache_Accelerator::may_name_copies( $this->diagnose ) ? Core_Diet_Cache_Accelerator::server_clock_offset() : null;
+		$mobile             = $this->settings->is_enabled( 'separate_mobile' );
 		$this->hardening    = null === $this->clock_offset
 			? Core_Diet_Cache_Store::DENY_RULES
-			: Core_Diet_Cache_Accelerator::get_cache_dir_rules( true, Core_Diet_Cache_Accelerator::hit_cache_control(), (string) get_bloginfo( 'charset' ), $this->settings->is_enabled( 'separate_mobile' ) );
+			: Core_Diet_Cache_Accelerator::get_cache_dir_rules( true, Core_Diet_Cache_Accelerator::hit_cache_control(), (string) get_bloginfo( 'charset' ), $mobile, (bool) self::get_bypass_accept_types() );
 
 		$this->target_dir = $dir;
 		$this->capturing  = true;
 
 		if ( ! headers_sent() ) {
 			header( 'X-DietPress-Cache: MISS' );
+
+			// The page about to be stored is the same answer the copy will be,
+			// and says what it depends on in the same words. Added, not set: a
+			// Vary something sent earlier stays.
+			$vary = self::get_vary_request_headers( $mobile );
+			if ( $vary ) {
+				header( 'Vary: ' . implode( ', ', $vary ), false );
+			}
 
 			/*
 			 * A page this cache is about to store goes out telling the caches in
@@ -850,6 +852,38 @@ class Core_Diet_Cache_Engine {
 	}
 
 	/**
+	 * Request headers a stored copy depends on, for its Vary header.
+	 *
+	 * The same address answers differently on them, so whatever caches in
+	 * front (a CDN, the cache of a hosting) has to know, or it hands one answer
+	 * to everybody. With a separate mobile cache there is a phone copy and a
+	 * desktop one. And a request whose Accept names one of the bypass types
+	 * never gets the stored copy: at the same address a plugin like VigIA or
+	 * Visibility answers it with Markdown. Up to 3.7.3 the copy did not say so
+	 * (case of SiteGround and VigIA, 2 nov 2026). Accept-Encoding is not here:
+	 * it depends on who compresses the response, and the server adds it.
+	 *
+	 * Public because the accelerator writes the same list into its rules.
+	 *
+	 * @param bool $mobile Whether the site keeps a separate mobile copy.
+	 * @return string[]
+	 */
+	public static function get_vary_request_headers( $mobile ) {
+		$vary = array();
+
+		if ( $mobile ) {
+			$vary[] = 'Sec-CH-UA-Mobile';
+			$vary[] = 'User-Agent';
+		}
+
+		if ( self::get_bypass_accept_types() ) {
+			$vary[] = 'Accept';
+		}
+
+		return $vary;
+	}
+
+	/**
 	 * Why the query string makes this request uncacheable, if it does.
 	 *
 	 * Checked apart from the rest because the early serve path has to answer it
@@ -1073,16 +1107,22 @@ class Core_Diet_Cache_Engine {
 	 * @return string Cookie name, or empty string.
 	 */
 	private function get_bypass_cookie() {
-		if ( ! $this->cookie_names ) {
-			return '';
-		}
+		return $this->cookie_names ? self::find_bypass_cookie( $this->cookie_names ) : '';
+	}
 
+	/**
+	 * The first bypass prefix that one of these cookie names starts with.
+	 *
+	 * @param array $names Cookie names, as PHP stored them in $_COOKIE.
+	 * @return string Matched prefix, or empty string.
+	 */
+	public static function find_bypass_cookie( array $names ) {
 		foreach ( self::get_bypass_cookie_prefixes() as $prefix ) {
 			// PHP turns dots and spaces in a cookie name into underscores when it
 			// fills $_COOKIE, so a prefix with them is compared in that form too.
 			$as_php = strtr( $prefix, '. ', '__' );
 
-			foreach ( $this->cookie_names as $name ) {
+			foreach ( $names as $name ) {
 				$name = (string) $name;
 				if ( 0 === strpos( $name, $prefix ) || 0 === strpos( $name, $as_php ) ) {
 					return $prefix;
@@ -1091,6 +1131,24 @@ class Core_Diet_Cache_Engine {
 		}
 
 		return '';
+	}
+
+	/**
+	 * Whether this request carries a cookie that keeps a visitor out of the cache.
+	 *
+	 * For the headers of pages and feeds, which the site may let other caches
+	 * keep: a visitor with one of these cookies may get a page that is theirs.
+	 * Read from $_COOKIE as it is now, not from the copy the engine took while
+	 * loading, because the engine may not be running at all.
+	 *
+	 * @return bool
+	 */
+	public static function request_has_bypass_cookie() {
+		if ( ! isset( $_COOKIE ) || ! is_array( $_COOKIE ) || ! $_COOKIE ) {
+			return false;
+		}
+
+		return '' !== self::find_bypass_cookie( array_keys( $_COOKIE ) );
 	}
 
 	/**

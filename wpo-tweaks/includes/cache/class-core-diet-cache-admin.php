@@ -114,9 +114,11 @@ class Core_Diet_Cache_Admin {
 	 *
 	 * The count travels back in the address and not in a transient: a
 	 * transient that is not there costs a query on every screen of the
-	 * dashboard that looks for it. It carries a nonce of its own, so the
-	 * notice only shows for the redirect this handler issued, and both
-	 * arguments are removable, so a reload does not bring it back.
+	 * dashboard that looks for it. It carries a nonce of its own, made for
+	 * that count, so the notice only shows for the redirect this handler
+	 * issued and with the number it wrote (up to 3.7.3 the number could be
+	 * changed in the address and the notice still showed). Both arguments are
+	 * removable, so a reload does not bring it back.
 	 */
 	public function handle_menu_purge() {
 		check_admin_referer( self::MENU_PURGE_ACTION );
@@ -147,7 +149,7 @@ class Core_Diet_Cache_Admin {
 		$back = add_query_arg(
 			array(
 				'core_diet_purged' => (int) $deleted,
-				'_dp_purged'       => wp_create_nonce( self::MENU_PURGED_NONCE ),
+				'_dp_purged'       => wp_create_nonce( self::MENU_PURGED_NONCE . '|' . (int) $deleted ),
 			),
 			$back
 		);
@@ -160,17 +162,17 @@ class Core_Diet_Cache_Admin {
 	 * Confirm a purge made from the menu link.
 	 */
 	public function menu_purge_notice() {
-		if ( ! isset( $_GET['_dp_purged'] )
-			|| ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_dp_purged'] ) ), self::MENU_PURGED_NONCE )
-		) {
-			return;
-		}
-
-		if ( ! isset( $_GET['core_diet_purged'] ) || ! current_user_can( 'manage_options' ) ) {
+		if ( ! isset( $_GET['_dp_purged'], $_GET['core_diet_purged'] ) ) {
 			return;
 		}
 
 		$deleted = absint( wp_unslash( $_GET['core_diet_purged'] ) );
+
+		if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_dp_purged'] ) ), self::MENU_PURGED_NONCE . '|' . $deleted )
+			|| ! current_user_can( 'manage_options' )
+		) {
+			return;
+		}
 
 		echo '<div class="notice notice-success is-dismissible"><p>';
 		echo esc_html(
@@ -938,7 +940,7 @@ class Core_Diet_Cache_Admin {
 			<?php if ( $stale ) : ?>
 				<p class="core-diet-option-notice core-diet-option-notice-warning">
 					<span class="dashicons dashicons-warning" aria-hidden="true"></span>
-					<span class="core-diet-option-notice-text"><?php esc_html_e( 'These rules changed since the accelerator was tested, because an exclusion, a cookie that keeps visitors out, the mobile cache or the time browsers keep pages changed. Paste them again and reload nginx: until then nginx follows the old ones.', 'wpo-tweaks' ); ?></span>
+					<span class="core-diet-option-notice-text"><?php esc_html_e( 'These rules changed since the accelerator was tested, because an exclusion, a cookie that keeps visitors out, the mobile cache, the time browsers keep pages or DietPress itself changed. Paste them again and reload nginx: until then nginx follows the old ones.', 'wpo-tweaks' ); ?></span>
 				</p>
 			<?php endif; ?>
 			<textarea id="core-diet-cache-nginx-rules" class="large-text code" rows="14" readonly><?php echo esc_textarea( $rules ); ?></textarea>

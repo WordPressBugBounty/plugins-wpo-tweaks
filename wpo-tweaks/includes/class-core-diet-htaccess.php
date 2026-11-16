@@ -157,8 +157,15 @@ class Core_Diet_Htaccess {
 			return $headers;
 		}
 
-		// A cookie set this early, on init for instance, is already known.
-		if ( self::sets_cookie( self::sent_headers() ) ) {
+		// A cookie set this early, on init for instance, is already known. And
+		// so is one the visitor arrived with, from the list that keeps visitors
+		// out of the page cache: a commenter gets the form filled in with their
+		// name and email, and somebody who unlocked a post with its password
+		// gets its content on the archives that list it. WordPress only sends
+		// no-cache when somebody is logged in (WP::send_headers(),
+		// wp-includes/class-wp.php:443 in 7.1.4), and up to 3.7.3 those pages
+		// went out public for the time chosen here.
+		if ( self::sets_cookie( self::sent_headers() ) || self::request_has_bypass_cookie() ) {
 			$headers['Cache-Control'] = 'max-age=' . $seconds . ', private';
 
 			return $headers;
@@ -166,10 +173,14 @@ class Core_Diet_Htaccess {
 
 		$headers['Cache-Control'] = 'max-age=' . $seconds . ', public';
 
-		// One set later, while the page is built, is not. See the callback.
+		// One set later, while the page is built, is not. See the callback. The
+		// buffer opens here and no longer on template_redirect: a callback on
+		// send_headers or on wp that sets a cookie and redirects with exit ends
+		// the request before that hook, and its response left with the public
+		// lifetime on (pending since 3.7.2).
 		if ( null === $this->public_lifetime ) {
 			$this->public_lifetime = $seconds;
-			add_action( 'template_redirect', array( $this, 'watch_public_response' ), 0 );
+			$this->watch_public_response();
 		}
 
 		return $headers;
@@ -274,6 +285,25 @@ class Core_Diet_Htaccess {
 		}
 
 		return false;
+	}
+
+	/**
+	 * Whether the visitor arrived with a cookie that keeps them out of the cache.
+	 *
+	 * @return bool
+	 */
+	private static function request_has_bypass_cookie() {
+		if ( empty( $_COOKIE ) ) {
+			return false;
+		}
+
+		// The page cache may be off, and its engine not loaded. The file only
+		// declares the class.
+		if ( ! class_exists( 'Core_Diet_Cache_Engine', false ) ) {
+			require_once CORE_DIET_DIR . 'includes/cache/class-core-diet-cache-engine.php';
+		}
+
+		return Core_Diet_Cache_Engine::request_has_bypass_cookie();
 	}
 
 	/**
