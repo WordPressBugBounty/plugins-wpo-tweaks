@@ -466,6 +466,7 @@ class Core_Diet_Settings {
 			'disable_comment_pagination' => false,
 			'disable_wp_logo_admin_bar'  => false,
 			'disable_image_editor'       => false,
+			'disable_random_content'     => false,
 
 			// --- Moderate tab ---
 			'disable_oembed'            => false,
@@ -626,7 +627,7 @@ class Core_Diet_Settings {
 			'disable_emojis', 'disable_rsd_link', 'disable_wlw_manifest',
 			'disable_shortlink', 'disable_self_pingbacks', 'disable_capital_p',
 			'disable_update_notices', 'disable_comment_pagination',
-			'disable_wp_logo_admin_bar', 'disable_image_editor',
+			'disable_wp_logo_admin_bar', 'disable_image_editor', 'disable_random_content',
 
 			// Moderate.
 			'disable_oembed', 'disable_rest_api_link',
@@ -801,6 +802,7 @@ class Core_Diet_Settings {
 					'disable_comment_pagination' => __( 'Disable comment pagination', 'wpo-tweaks' ),
 					'disable_wp_logo_admin_bar'  => __( 'Remove WordPress logo from admin bar', 'wpo-tweaks' ),
 					'disable_image_editor'       => __( 'Disable media library image editor', 'wpo-tweaks' ),
+					'disable_random_content'     => __( 'Disable random post URLs', 'wpo-tweaks' ),
 				);
 				break;
 
@@ -1159,6 +1161,7 @@ class Core_Diet_Settings {
 			'disable_comment_pagination' => __( 'Disables comment pagination and adds 301 redirects from /comment-page-N/ URLs. Reduces duplicate content.', 'wpo-tweaks' ),
 			'disable_wp_logo_admin_bar'  => __( 'Removes the WordPress logo and its dropdown menu from the admin bar.', 'wpo-tweaks' ),
 			'disable_image_editor'    => __( 'Disables the built-in image editing tools (crop, rotate, resize) in the media library. Thumbnail generation is not affected.', 'wpo-tweaks' ),
+			'disable_random_content'  => __( 'WordPress 7.2 sends /random/ (translated to the site language) and ?random to a random post, and those requests are never cached. Turn it off if you do not use it; permalinks do not need saving.', 'wpo-tweaks' ),
 			'disable_oembed'          => __( 'Prevents other sites from embedding your posts and removes wp-embed.js. Does not affect your ability to embed external content.', 'wpo-tweaks' ),
 			'disable_rest_api_link'   => __( 'Removes the REST API discovery link from the HTML head. Does not disable the REST API itself.', 'wpo-tweaks' ),
 			'disable_jquery_migrate'  => __( 'Removes the jQuery Migrate compatibility layer. Some older plugins may need it.', 'wpo-tweaks' ),
@@ -1180,7 +1183,7 @@ class Core_Diet_Settings {
 			'disable_sitemap'         => __( 'Disables the native WordPress XML sitemap (wp-sitemap.xml). Disable if using an SEO plugin with its own sitemap. It stays unavailable while another plugin builds on the native sitemap, so nobody can pull it from under that plugin by mistake.', 'wpo-tweaks' ),
 			'disable_lazy_loading'    => __( 'Stops WordPress core from adding loading="lazy" to images. Only useful when another plugin handles lazy loading, so it needs "Enhance image loading attributes" turned off: while that one is on, DietPress sets the attribute itself and this would change nothing, so it stays unavailable.', 'wpo-tweaks' ),
 			'disable_fetchpriority'   => __( 'Stops WordPress core from adding fetchpriority="high" to the likely LCP image (WP 6.3+). Only useful when another plugin manages image priorities, so it needs "Enhance image loading attributes" turned off: while that one is on, DietPress sets the attribute itself and this would change nothing, so it stays unavailable.', 'wpo-tweaks' ),
-			'disable_version_params'  => __( 'Removes the ?ver= parameter from CSS and JS URLs for cleaner caching. Plugin assets keep their version so plugin updates still reach visitors; jQuery and admin assets are left untouched.', 'wpo-tweaks' ),
+			'disable_version_params'  => __( 'Removes the ?ver= parameter from CSS and JS URLs for cleaner caching. Plugin assets keep their version so plugin updates still reach visitors; jQuery and the assets of the dashboard and the login screen are left untouched.', 'wpo-tweaks' ),
 			'enable_classic_widgets'  => __( 'Reverts to the classic widget editor instead of the block-based widget editor.', 'wpo-tweaks' ),
 			'disable_customizer_widgets' => __( 'Removes the Widgets panel from the Customizer.', 'wpo-tweaks' ),
 			'disable_customizer'      => __( 'Completely disables the Customizer. Recommended for block themes that use the Site Editor instead.', 'wpo-tweaks' ),

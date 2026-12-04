@@ -3,8 +3,8 @@ Contributors: fernandot, ayudawp
 Tags: performance, cache, optimization, cleanup, speed
 Requires at least: 6.3
 Requires PHP: 7.4
-Tested up to: 7.1
-Stable tag: 3.7.4
+Tested up to: 7.2
+Stable tag: 3.8.0
 License: GPLv2+
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -62,7 +62,7 @@ It also changes how much traffic your hosting can take at once. In the same test
 
 **2. Put WordPress on a diet (risk-based, opt-in)**
 
-* **Light** (safe for any site): emojis, RSD/WLW tags, shortlinks, self-pingbacks, comment pagination, and more
+* **Light** (safe for any site): emojis, RSD/WLW tags, shortlinks, self-pingbacks, comment pagination, random post URLs, and more
 * **Moderate** (evaluate first): oEmbed, jQuery Migrate, Dashicons on the frontend, Global Styles and Duotone, remote block patterns, avatars and Gravatar, comment threading, and more
 * **Strict** (site-specific): granular RSS feed control, Heartbeat API mode, post revisions and autosave, disable comments, XML sitemap, native lazy loading/fetchpriority, content types, selective loading for WooCommerce, Contact Form 7, block assets, Slider Revolution, TablePress, Smash Balloon, Formidable Forms and Everest Forms, and more
 * **Widgets**: dashboard widgets (including third-party ones from Yoast, WooCommerce, Elementor, Jetpack, Wordfence, Rank Math, Gravity Forms), classic sidebar widgets, block-editor widgets and the Customizer
@@ -311,72 +311,19 @@ With the accelerator on, the cookies, media types and URL patterns those filters
 
 == Changelog ==
 
-= 3.7.4 =
-Renames the plugin after what it does. Cached pages now declare that they depend on Accept, feeds and pages of visitors with a password or comment cookie are no longer public, and early changes to categories or products empty the cache. On nginx, paste the rules again.
+= 3.8.0 =
+Ready for WordPress 7.2. A new Light option turns off its random post URLs, and the login screen prefetches the files the dashboard really loads. Importing settings now works on Windows servers.
 
-* Improved: The plugin is now listed as DietPress – Page Cache, Speed & Performance Optimization, here and on the Plugins screen, so its name says what it does. The menu, the settings and everything else keep the name DietPress.
-* Fix: The pages the page cache serves, and the ones it is about to store, now say that they depend on the Accept header, and on the device as well when there is a separate cache for mobile. A request for Markdown at the same address, which plugins like VigIA answer, never gets the stored copy, and a cache in front of the site needs to know that to keep the two apart. With the accelerator on nginx, the Cache tab asks to paste the rules again.
-* Fix: With Optimize RSS feeds on, the feed no longer goes out marked as public for a visitor who arrives with a cookie that keeps them out of the page cache. The one that mattered is the cookie of a post unlocked with its password, because WordPress then prints its content in the feed. The same goes for a cookie that another plugin sets while the feed is printed.
-* Fix: With a lifetime chosen for HTML pages under browser caching, a visitor who arrives with one of those cookies gets the page as private, with the same lifetime. A commenter is the common case: WordPress fills the comment form with their name and email, and the page went out as public. So does a response that sets a cookie and redirects before the page is built, which went out as public too. Sites with the default, no lifetime for HTML, were not affected.
-* Fix: When another plugin changed a category or a tag on init before WordPress had registered its own taxonomies, the page cache emptied the home page and kept serving the archive. It now empties the whole cache at the end of that request. A post of a type that is registered on init, such as a WooCommerce product, deleted or changed earlier than that now empties it as well, while a post of a type with no public pages still leaves it alone.
-* Fix: The note shown after emptying the cache from the DietPress menu now appears only with the figure the purge wrote. Changing the number in the address no longer brings it up.
-
-= 3.7.3 =
-Fixes a fatal error when another plugin deletes or edits a term before WordPress has finished loading, as some WPML upgrade routines do. The page cache now empties itself completely after such a change.
-
-* Fix: With the page cache on, the site stopped with a fatal error (Call to a member function get_extra_permastruct() on null) when another plugin deleted or edited a category, a tag or any other term before WordPress had finished loading. WPML does this in some of its upgrade routines. Deleting a post or changing the status of a comment that early failed the same way. The cache now waits until WordPress can build the links of the site. When the change comes earlier and touches public content, it empties the whole cache at the end of that request, because it cannot yet tell which pages showed it.
-* Fix: Changing a term of a taxonomy with no public pages of its own, like the private ones WPML uses, no longer empties the cached home page. When a post changes, the archives it belongs to are chosen the same way: those of a taxonomy whose pages visitors can see, whether or not it is marked as public.
-* Fix: Deleting a navigation menu now empties the whole cache, as saving one already did. Until now it emptied only the home page, and every other page kept showing the deleted menu.
-
-= 3.7.2 =
-The RSS feed of a logged in user, and a page that sets a cookie when a lifetime is chosen for HTML, no longer go out marked as public. Adds a Purge cache entry to the DietPress menu, marks the selective loading modules whose plugin is on the site and lists the scheduled tasks in Tools.
-
-* Improved: While the page cache is on, the DietPress menu has a Purge cache entry. It empties the cache from any screen of the dashboard and brings you back to it, with a note of how much was deleted.
-* Improved: In Selective loading, on the Strict tab, the modules that have something to act on come first and carry a "Detected on this site" label, so it is clear which ones are yours. The label follows what the module would do and not only whether its plugin is installed: Formidable Forms gets it while it loads its styles on every page, and TablePress on a classic theme.
-* Improved: The site analyzer asks the same question as the module, so it no longer suggests the Formidable Forms module when Formidable already loads its styles only where a form is.
-* Improved: The Tools tab has a Scheduled tasks section that shows when the daily cleanup of transients and the cleanup of the page cache are due next. When one is late or missing it says so, with the likely reason and what it does and does not affect.
-* Improved: The site analyzer warns when the WooCommerce "Recently Viewed Products list" widget sits in a sidebar, even one the theme never shows. While it is there every product page sets a cookie, and no cache stores a page that sets a cookie: not this one, and not the one of the hosting.
-* Improved: The DNS prefetch hints for ajax.googleapis.com and stats.wp.com are printed only on pages that load a script or a style from them, or while Jetpack Stats is on. They were printed on every page of every site. The `dietpress_dns_prefetch_domains` filter still adds them back.
-* Fix: With Optimize RSS feeds on, which is the default, the RSS feed went out marked as public for an hour for everybody, logged in visitors included. For them it replaced the private, do not store answer WordPress gives, and the feed of somebody who can read private posts includes them, so a cache in front of the site that took the header at its word could hand that feed to other visitors. The header is now sent only to visitors who are not logged in, and never on a response that sets a cookie or is already marked private.
-* Fix: With a lifetime chosen for HTML pages under browser caching, a page that set a cookie went out marked as public, which lets a cache in front of the site keep it and hand that cookie to other visitors. It now goes out as private, with the same lifetime, so a cache in front that used to keep such pages anyway stops keeping them. Sites with the default, no lifetime for HTML, were not affected.
-* Fix: The answer the page cache gives a visitor who already has the current copy (a 304) was sent before declaring the type of the page, so on a site whose charset is not UTF-8 it could leave with the wrong one. Apache and PHP-FPM remove the type from that answer, so most sites never sent it.
-
-= 3.7.1 =
-Fixes the cache test behind a hosting cache, which kept the pages DietPress builds and served them ahead of it: purge that cache once after updating. The test now checks the page you choose, and the accelerator no longer switches on while the page cache is off.
-
-* Improved: "Test the cache now" tests the page in the field above it, typed or picked from the search, or the home page when the field is empty, and every result says which page it tested. Switching the accelerator on still tests the home page.
-* Improved: When a cache in front of the site answers the test instead of WordPress, the test says so and names the header that gave it away, instead of blaming the cache folder.
-* Improved: A page left out of the cache for setting a cookie now names the cookie, which usually tells which plugin sets it.
-* Improved: The confirmation for running on top of a hosting cache is now a tick box inside the page cache card, next to its warning, instead of a card of its own. Once ticked, the warning turns into a plain note there and no longer shows on the dashboard.
-* Fix: With the DietPress page cache on, the pages it builds go out telling the caches in front not to keep them, as the copies it serves already did. Since 3.7.0 they went out without saying anything, so a hosting cache could keep them and serve them ahead of DietPress, out of reach of its purges, and switching the accelerator on failed saying the cache folder could not be written.
-* Fix: The accelerator could be switched on while the page cache was off, and showed as on while nothing ran. It now stays locked until the page cache is on, and unlocks as soon as that toggle is ticked.
-* Fix: Saving any setting without the confirmation for a second cache switched off, and emptied, a page cache that was already running when a hosting cache appeared. The confirmation is now asked only when switching the page cache on, and the message says what to tick.
-* Fix: With a hosting whose page cache is switched on from its own plugin, the warning and the confirmation it asks for showed while that cache was off. They now appear only while it is on. On LiteSpeed servers the note about LiteSpeed Cache no longer asks for the confirmation, since that cache only runs through its own plugin, which already keeps this one off.
-* Fix: Two cache tests at the same time, by two administrators or by a save that tests the accelerator while someone presses the button, broke each other: the reasons went missing and the accelerator could refuse to switch on.
-* Fix: With a separate cache for mobile, the server rules of the accelerator took any character between Opera and Mini or Mobi as a phone, where WordPress takes only a space. On nginx the Cache tab asks to paste the rules again.
-
-= 3.7.0 =
-DietPress no longer tells browsers how long to keep your pages, so the cache of your hosting or your CDN can store them again. Also fixes a page cache that went on running after it had been blocked.
-
-* New: A new choice in "Let browsers keep the HTML for", called "Send no rules for HTML", and it is what a new install gets. With it DietPress says nothing at all about how long one of your pages may be kept. Sites that were on the old default, "Always revalidate", are moved to it once when they update, with a notice that explains it; sites that had chosen 5 minutes, an hour or a day keep what they chose, and those values still work the same. The lifetimes of images, styles, scripts and fonts are not affected by this in any way.
-* Improved: However long you let browsers keep your pages, that is now decided in one place, when the page is built, instead of also being written into the .htaccess. The server rules could not know whether a visitor was logged in, whether the page was a cart or a checkout, or whether another plugin had already declared the page uncacheable, so on a page marked as not to be stored the response left with a second, contradictory instruction saying it could be kept for an hour. The setting itself works exactly as before.
-* Improved: The compression rules no longer switch the compressor on for every response the server sends. The list of file types to compress is unchanged, so the same things are compressed, without the global filter that duplicated it and cost processor time on every dynamic page.
-* Improved: The Keep-alive connections option is gone. The header it wrote is forbidden in HTTP/2, which is what almost every site is served over today, and on HTTP/1.1 it is the server, not the page, that decides whether the connection stays open. Nothing else changes for your site.
-* Improved: The Vary header written for static files is merged instead of appended, so it is no longer sent twice on files the server also compressed, and it is written in the form every server understands.
-* Improved: SiteGround Speed Optimizer is recognised by name, so when its cache is the one in charge the Cache tab says so instead of describing it as an unknown drop-in, and the browser caching options warn when the value chosen would stop it from storing your pages.
-* Fix: With the default settings, every page left the site with a lifetime of zero seconds, which browsers read as "ask me again" and every cache in front of the site reads as "do not store this". On hosting that caches pages for you, such as SiteGround, that meant the cache never stored anything and every visit paid for a full page build: one store saw 2 cached responses out of 480,000 requests in a week. Nothing is sent now unless you pick a lifetime yourself.
-* Fix: Feeds, robots.txt, ads.txt and any other plain text file were told they could be kept for a month, which is the lifetime of your images, because they had no rule of their own and inherited the default one. That inherited rule is gone: what is meant to be cached is now named one file type at a time, MP3, WAV and MOV among them, and anything not named is left alone. Sitemaps, XML and JSON are no longer sent an Expires date in the past either, which is what kept a CDN from storing them.
-* Fix: A Cache-Control header set by another plugin, or by a PHP session, straight with header() instead of through the WordPress filter was replaced without trace. DietPress now looks at the headers already sent and leaves the response alone when one is there. The cart, the checkout and the account page of WooCommerce are never touched either, whatever their headers say, and a new dietpress_html_cache_control_skip filter marks any other page as personal.
-* Fix: The page cache went on serving and storing pages when another page cache had taken charge through an advanced-cache.php drop-in, which is what a hosting plugin installs when its own file cache is switched on. The Cache tab said the module was blocked while the engine answered every visit, so the site had two page caches running and pages carried an X-DietPress-Cache header on a cache its owner believed was off. The engine now stops as soon as a foreign drop-in is in charge, and the module switches itself off on the next visit to the administration.
-
-Thanks to @webvillalba for the help and for testing this release on real sites.
+* New: Disable random post URLs, in the Light tab. WordPress 7.2 sends /random/, and ?random on the home page or any archive, to a random post. The address is translated to the language of the site (/aleatorio/ in Spanish) and can be changed under Settings > Permalinks. These requests are never cached, so each one loads WordPress and runs its queries, whoever sends it. With the option on, /random/ is treated like any other address, ?random is ignored and the field for the address leaves Settings > Permalinks. Turning it on or off takes effect at once, with no need to save the permalinks, and deactivating DietPress gives the addresses back. It is off by default and shows only on WordPress versions that have these addresses.
+* Improved: With Remove version parameter from assets on, which is the default, the login screen keeps the version in the addresses of WordPress files. WordPress 7.2 prefetches the dashboard files from the login screen, and without the version they were not the ones the dashboard asks for, so they were downloaded twice. Pages for visitors lose the version as before.
+* Fix: Importing settings failed on every Windows server (Laragon, XAMPP, IIS) with Upload failed: the path of the uploaded file lost its backslashes. It now works there too.
 
 For older changelog entries, please check the [changelog.txt](https://plugins.svn.wordpress.org/wpo-tweaks/trunk/changelog.txt) file.
 
 == Upgrade Notice ==
 
-= 3.7.4 =
-Renames the plugin after what it does. Cached pages now declare that they depend on Accept, feeds and pages of visitors with a password or comment cookie are no longer public, and early changes to categories or products empty the cache. On nginx, paste the rules again.
+= 3.8.0 =
+Ready for WordPress 7.2. A new Light option turns off its random post URLs, and the login screen prefetches the files the dashboard really loads. Importing settings now works on Windows servers.
 
 == Support ==
 

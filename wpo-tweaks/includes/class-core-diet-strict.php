@@ -611,11 +611,20 @@ class Core_Diet_Strict {
 	 * so any plugin update would never reach existing visitors. jQuery is also
 	 * preserved, and admin requests are skipped.
 	 *
+	 * The login screen is skipped as well. Since WordPress 7.2 it prefetches the
+	 * admin's assets (wp_prefetch_admin_assets(), on login_footer), building their
+	 * URLs through the same style_loader_src and script_loader_src filters. Admin
+	 * screens keep ?ver=, so stripping it here made the login screen download URLs
+	 * the admin never requests, and the admin then downloaded everything again.
+	 * The screen is told apart the way core does it, by the login_init action,
+	 * which wp-login.php fires however it is reached; is_login() misses a login
+	 * screen served at a URL of its own.
+	 *
 	 * @param string $src Asset URL.
 	 * @return string
 	 */
 	public function remove_version_param( $src ) {
-		if ( is_admin() ) {
+		if ( is_admin() || did_action( 'login_init' ) ) {
 			return $src;
 		}
 

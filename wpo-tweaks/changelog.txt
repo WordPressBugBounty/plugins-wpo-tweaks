@@ -3,6 +3,11 @@ DietPress — Full changelog
 For each release, see the entries below. The latest version is always at the top.
 The current release notes also live in readme.txt under "== Changelog ==".
 
+= 3.8.0 =
+* New: Disable random post URLs, in the Light tab. WordPress 7.2 sends /random/, and ?random on the home page or any archive, to a random post. The address is translated to the language of the site (/aleatorio/ in Spanish) and can be changed under Settings > Permalinks. These requests are never cached, so each one loads WordPress and runs its queries, whoever sends it. With the option on, /random/ is treated like any other address, ?random is ignored and the field for the address leaves Settings > Permalinks. Turning it on or off takes effect at once, with no need to save the permalinks, and deactivating DietPress gives the addresses back. It is off by default and shows only on WordPress versions that have these addresses.
+* Improved: With Remove version parameter from assets on, which is the default, the login screen keeps the version in the addresses of WordPress files. WordPress 7.2 prefetches the dashboard files from the login screen, and without the version they were not the ones the dashboard asks for, so they were downloaded twice. Pages for visitors lose the version as before.
+* Fix: Importing settings failed on every Windows server (Laragon, XAMPP, IIS) with Upload failed: the path of the uploaded file lost its backslashes. It now works there too.
+
 = 3.7.4 =
 * Improved: The plugin is now listed as DietPress – Page Cache, Speed & Performance Optimization, here and on the Plugins screen, so its name says what it does. The menu, the settings and everything else keep the name DietPress.
 * Fix: The pages the page cache serves, and the ones it is about to store, now say that they depend on the Accept header, and on the device as well when there is a separate cache for mobile. A request for Markdown at the same address, which plugins like VigIA answer, never gets the stored copy, and a cache in front of the site needs to know that to keep the two apart. With the accelerator on nginx, the Cache tab asks to paste the rules again.

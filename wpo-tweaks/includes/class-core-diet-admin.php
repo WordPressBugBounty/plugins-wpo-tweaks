@@ -427,6 +427,17 @@ class Core_Diet_Admin {
 		);
 		$this->render_card_group( $admin_fields );
 
+		// Section: Front-end features. Only on WordPress versions that have
+		// random content URLs (7.2+), detected by the function.
+		if ( Core_Diet_Random_Content::is_available() ) {
+			$this->render_section_title( __( 'Front-end features', 'wpo-tweaks' ) );
+
+			$frontend_fields = array(
+				'disable_random_content' => __( 'Disable random post URLs', 'wpo-tweaks' ),
+			);
+			$this->render_card_group( $frontend_fields );
+		}
+
 
 		// Section: Performance (ported from wpo-tweaks, on by default).
 		$this->render_section_title( __( 'Performance', 'wpo-tweaks' ) );

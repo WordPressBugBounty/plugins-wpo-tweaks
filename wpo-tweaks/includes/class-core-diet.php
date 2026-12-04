@@ -52,6 +52,7 @@ class Core_Diet {
 		require_once CORE_DIET_DIR . 'includes/class-core-diet-strict.php';
 		require_once CORE_DIET_DIR . 'includes/class-core-diet-widgets.php';
 		require_once CORE_DIET_DIR . 'includes/class-core-diet-emails.php';
+		require_once CORE_DIET_DIR . 'includes/class-core-diet-random-content.php';
 
 		// Performance modules (ported from the former wpo-tweaks codebase).
 		require_once CORE_DIET_DIR . 'includes/class-core-diet-perf-scripts.php';
@@ -142,6 +143,7 @@ class Core_Diet {
 		$strict->init();
 		$widgets->init();
 		$emails->init();
+		Core_Diet_Random_Content::init( $settings );
 
 		// Performance modules.
 		$perf_scripts   = new Core_Diet_Perf_Scripts( $settings );
@@ -246,7 +248,7 @@ class Core_Diet {
 	/**
 	 * Deactivation callback.
 	 */
-	public static function deactivate() {
+	public static function deactivate( $network_wide = false ) {
 		/*
 		 * Before the capability check, on purpose. Deactivating from WP-CLI
 		 * without --user has no current user, and returning here left the page
@@ -256,6 +258,12 @@ class Core_Diet {
 		 */
 		if ( class_exists( 'Core_Diet_Cache' ) ) {
 			Core_Diet_Cache::deactivate();
+		}
+
+		// Give the WordPress 7.2 random content rules back. Also before the
+		// capability check: it only regenerates the rewrite rules.
+		if ( class_exists( 'Core_Diet_Random_Content' ) ) {
+			Core_Diet_Random_Content::deactivate( (bool) $network_wide );
 		}
 
 		if ( ! current_user_can( 'activate_plugins' ) ) {
