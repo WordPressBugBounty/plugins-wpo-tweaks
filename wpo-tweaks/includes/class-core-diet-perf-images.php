@@ -156,26 +156,41 @@ class Core_Diet_Perf_Images {
 					}
 				}
 
+				// The attributes already on the tag are read with the HTML API,
+				// which parses them as a browser does: any letter case, spaces
+				// around the "=", any quoting, and a name inside the value of
+				// another attribute (alt="Page loading=...") does not count.
+				$tag = $this->core_diet_img_tag_processor( $attrs );
+
 				// An image already marked as high priority is the LCP candidate,
 				// whoever marked it: core, the theme, or our own attachment filter
 				// on an earlier pass over this same tag (featured images reach both
 				// filters). It must never come out lazy loaded.
-				$is_priority = (bool) preg_match( '/fetchpriority=["\']?high/i', $attrs );
+				$priority    = $tag ? $tag->get_attribute( 'fetchpriority' ) : null;
+				$is_priority = is_string( $priority ) && 'high' === strtolower( trim( $priority ) );
 
 				// First image or logo: no lazy loading, high priority
 				if ( ( $image_count === 1 && ! $this->first_image_found ) || $is_logo || $is_priority ) {
 					$this->first_image_found = true;
 
-					if ( strpos( $attrs, 'decoding=' ) === false ) {
+					// Remove lazy loading if present on first image. Only that
+					// attribute: data-loading, and a loading= written inside
+					// the alt text, stay as they are.
+					if ( $tag && null !== $tag->get_attribute( 'loading' ) ) {
+						$tag->remove_attribute( 'loading' );
+						$updated = $tag->get_updated_html();
+						if ( '<img' === substr( $updated, 0, 4 ) && '>' === substr( $updated, -1 ) ) {
+							$attrs = rtrim( substr( $updated, 4, -1 ) );
+						}
+					}
+
+					if ( ! $this->core_diet_img_has_attr( $tag, 'decoding' ) ) {
 						$attrs .= ' decoding="async"';
 					}
 
-					if ( strpos( $attrs, 'fetchpriority=' ) === false ) {
+					if ( ! $this->core_diet_img_has_attr( $tag, 'fetchpriority' ) ) {
 						$attrs .= ' fetchpriority="high"';
 					}
-
-					// Remove lazy loading if present on first image
-					$attrs = preg_replace( '/\s*loading=["\'][^"\']*["\']/', '', $attrs );
 
 					return '<img' . $attrs . $close;
 				}
@@ -188,16 +203,16 @@ class Core_Diet_Perf_Images {
 
 				// All other images: lazy load + low priority (only if not present)
 
-				if ( strpos( $attrs, 'loading=' ) === false ) {
+				if ( ! $this->core_diet_img_has_attr( $tag, 'loading' ) ) {
 					$attrs .= ' loading="lazy"';
 				}
 
-				if ( strpos( $attrs, 'decoding=' ) === false ) {
+				if ( ! $this->core_diet_img_has_attr( $tag, 'decoding' ) ) {
 					$attrs .= ' decoding="async"';
 				}
 
 				// fetchpriority="low" - unique ZCP value, core does NOT do this
-				if ( strpos( $attrs, 'fetchpriority=' ) === false ) {
+				if ( ! $this->core_diet_img_has_attr( $tag, 'fetchpriority' ) ) {
 					$attrs .= ' fetchpriority="low"';
 				}
 
@@ -207,6 +222,40 @@ class Core_Diet_Perf_Images {
 		);
 
 		return $content;
+	}
+
+	/**
+	 * The attributes of an <img> tag, parsed by the HTML API.
+	 *
+	 * A plain strpos() missed LOADING="lazy" or loading = "lazy" and the tag
+	 * came out with the attribute twice, and took data-loading= for loading=.
+	 * The expression that removed loading from the first image also cut the
+	 * end off data-loading="x", and when the alt text contained loading= it ate
+	 * the attribute after it (src or title).
+	 *
+	 * @since 3.8.1
+	 * @param string $attrs The inner attributes of the <img> tag.
+	 * @return WP_HTML_Tag_Processor|null Null when the tag cannot be parsed.
+	 */
+	private function core_diet_img_tag_processor( $attrs ) {
+		$tag = new WP_HTML_Tag_Processor( '<img' . $attrs . '>' );
+
+		return $tag->next_tag() ? $tag : null;
+	}
+
+	/**
+	 * Whether the tag already has an attribute.
+	 *
+	 * A tag that could not be parsed counts as having it, so nothing is added
+	 * to markup that is not understood.
+	 *
+	 * @since 3.8.1
+	 * @param WP_HTML_Tag_Processor|null $tag  Parsed tag.
+	 * @param string                     $name Attribute name.
+	 * @return bool
+	 */
+	private function core_diet_img_has_attr( $tag, $name ) {
+		return null === $tag || null !== $tag->get_attribute( $name );
 	}
 
 	/**

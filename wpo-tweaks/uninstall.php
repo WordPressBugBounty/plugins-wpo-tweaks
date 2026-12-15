@@ -65,6 +65,9 @@ delete_transient( 'core_diet_html_maxage_notice' );
 // Unschedule the transient-cleanup cron event.
 wp_clear_scheduled_hook( 'core_diet_clean_transients' );
 
+// And the second rewrite-rules deletion after a change of the random URLs option.
+wp_clear_scheduled_hook( 'core_diet_random_rules_resync' );
+
 // Defensive cleanup of the managed .htaccess block. This is normally already
 // removed on deactivation (which fires before deletion); reusing the class here
 // keeps the WordPress markers + WP_Filesystem handling. WordPress removes the

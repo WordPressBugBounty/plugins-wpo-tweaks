@@ -4,7 +4,7 @@ Tags: performance, cache, optimization, cleanup, speed
 Requires at least: 6.3
 Requires PHP: 7.4
 Tested up to: 7.2
-Stable tag: 3.8.0
+Stable tag: 3.8.1
 License: GPLv2+
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -311,6 +311,15 @@ With the accelerator on, the cookies, media types and URL patterns those filters
 
 == Changelog ==
 
+= 3.8.1 =
+Fixes for Enhance image loading attributes, which could repeat an attribute, break a data-loading one or drop the image address, and a sturdier Disable random post URLs and settings import.
+
+* Improved: Disable random post URLs rebuilds the permalink rules once more a minute after the option changes. A request already running when it changed could store them with the previous setting, and turning the option off then left /random/ with a 404 until the permalinks were saved again.
+* Improved: With Disable random post URLs on, reading the permalink rules on each request is a little cheaper.
+* Improved: Importing settings checks that the upload went through before reading the file, and refuses files over 1 MB without reading them: a DietPress export is a few KB.
+* Fix: Enhance image loading attributes added loading, fetchpriority or decoding a second time when the image already had it in capitals or with spaces around the equals sign, and an image marked as high priority that way could be lazy loaded.
+* Fix: Enhance image loading attributes, when taking lazy loading off the first image, also cut the end off an attribute such as data-loading, and when the alt text contained loading= it took the address of the image away with it. It also took data-loading, or a loading= written in the alt text, for the loading attribute, so that image was left without lazy loading. The attributes are now read the way the browser reads them.
+
 = 3.8.0 =
 Ready for WordPress 7.2. A new Light option turns off its random post URLs, and the login screen prefetches the files the dashboard really loads. Importing settings now works on Windows servers.
 
@@ -322,8 +331,8 @@ For older changelog entries, please check the [changelog.txt](https://plugins.sv
 
 == Upgrade Notice ==
 
-= 3.8.0 =
-Ready for WordPress 7.2. A new Light option turns off its random post URLs, and the login screen prefetches the files the dashboard really loads. Importing settings now works on Windows servers.
+= 3.8.1 =
+Fixes for Enhance image loading attributes, which could repeat an attribute, break a data-loading one or drop the image address, and a sturdier Disable random post URLs and settings import.
 
 == Support ==
 

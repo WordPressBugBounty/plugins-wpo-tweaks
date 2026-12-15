@@ -19,6 +19,12 @@ class Core_Diet_Random_Content {
 	/** Setting key. */
 	const KEY = 'disable_random_content';
 
+	/** Single event that deletes the rewrite rules again after a change. */
+	const RESYNC_HOOK = 'core_diet_random_rules_resync';
+
+	/** Seconds until that second deletion. */
+	const RESYNC_DELAY = 60;
+
 	/**
 	 * Whether this WordPress has random content URLs at all.
 	 *
@@ -41,6 +47,7 @@ class Core_Diet_Random_Content {
 	public static function init( $settings ) {
 		add_action( 'add_option_' . Core_Diet_Settings::OPTION_NAME, array( __CLASS__, 'on_settings_added' ), 10, 2 );
 		add_action( 'update_option_' . Core_Diet_Settings::OPTION_NAME, array( __CLASS__, 'on_settings_updated' ), 10, 2 );
+		add_action( self::RESYNC_HOOK, array( __CLASS__, 'resync_rules' ) );
 
 		if ( self::is_available() && $settings->is_enabled( self::KEY ) ) {
 			self::add_hooks();
@@ -93,7 +100,9 @@ class Core_Diet_Random_Content {
 		}
 
 		foreach ( $rules as $regex => $query ) {
-			if ( is_string( $query ) && preg_match( '/(?:^|[?&])random(?:=|&|$)/', $query ) ) {
+			// strpos() first: almost no rule mentions random, and this runs on
+			// every request that reads the rules.
+			if ( is_string( $query ) && false !== strpos( $query, 'random' ) && preg_match( '/(?:^|[?&])random(?:=|&|$)/', $query ) ) {
 				unset( $rules[ $regex ] );
 			}
 		}
@@ -135,6 +144,12 @@ class Core_Diet_Random_Content {
 	 * first, so anything that regenerates the rules before it ends uses the new
 	 * state.
 	 *
+	 * Another request already running with the old state can still regenerate
+	 * and store the rules after this deletion: one that flushes them itself, or
+	 * any that reads them when they are too large to be autoloaded. A single
+	 * event deletes them once more a minute later, when every such request has
+	 * ended, at the cost of one more regeneration.
+	 *
 	 * @param mixed $old Previous value.
 	 * @param mixed $new New value.
 	 */
@@ -153,6 +168,20 @@ class Core_Diet_Random_Content {
 		}
 
 		delete_option( 'rewrite_rules' );
+
+		// Counted from the last change, so two changes within a minute are
+		// both covered.
+		wp_clear_scheduled_hook( self::RESYNC_HOOK );
+		wp_schedule_single_event( time() + self::RESYNC_DELAY, self::RESYNC_HOOK );
+	}
+
+	/**
+	 * Second deletion after a change of the option (see on_settings_updated()).
+	 *
+	 * The next request regenerates the rules with the state stored now.
+	 */
+	public static function resync_rules() {
+		delete_option( 'rewrite_rules' );
 	}
 
 	/**
@@ -165,10 +194,12 @@ class Core_Diet_Random_Content {
 	 */
 	public static function deactivate( $network_wide = false ) {
 		self::remove_hooks();
+		wp_clear_scheduled_hook( self::RESYNC_HOOK );
 
 		if ( is_multisite() && $network_wide ) {
 			foreach ( get_sites( array( 'fields' => 'ids', 'number' => 0 ) ) as $site_id ) {
 				switch_to_blog( $site_id );
+				wp_clear_scheduled_hook( self::RESYNC_HOOK );
 				self::reset_rules_if_enabled();
 				restore_current_blog();
 			}
