@@ -652,6 +652,11 @@
 	color: var(--dp-accent-dark);
 }
 
+.core-diet-risk-badge.core-diet-risk-required {
+	background: #fcf0f1;
+	color: #b32d2e;
+}
+
 .core-diet-risk-badge.core-diet-risk-moderate {
 	background: #fcf9e8;
 	color: #996800;
@@ -1157,3 +1162,110 @@
 		align-items: flex-start;
 	}
 }
+/* ==========================================================================
+   Data tab
+   ========================================================================== */
+
+.core-diet-db [hidden] { display: none !important; }
+.core-diet-db .core-diet-section-header { margin-top: 28px; }
+.core-diet-db-lead { margin: -4px 0 12px !important; max-width: 900px; }
+.core-diet-db-sub { display: block; font-weight: 400; font-size: 12px; color: #646970; margin-top: 2px; }
+.core-diet-db-muted { color: #8c8f94; font-style: italic; }
+.core-diet-db-small { font-size: 12px; color: #646970; }
+.core-diet-db-hint { color: #646970; font-size: 12px; margin-left: 4px; }
+.core-diet-db-loading { color: #646970; }
+.core-diet-db-loading .spinner { float: none; margin: 0 6px 0 0; vertical-align: -4px; }
+.core-diet-db-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+.core-diet-db-actions .button .dashicons { vertical-align: -4px; font-size: 17px; width: 17px; height: 17px; margin-right: 2px; }
+.core-diet-db-out { margin: 8px 0; padding: 7px 10px; background: #edfaef; border-left: 4px solid #00a32a; font-size: 12.5px; }
+.core-diet-db-picker { margin: 10px 0 14px; padding: 10px 12px; background: #fff; border: 1px solid #dcdcde; border-radius: 3px; }
+.core-diet-db-table { margin: 8px 0; }
+.core-diet-db-table td,
+.core-diet-db-table th { padding: 6px 8px; vertical-align: middle; }
+.core-diet-db-table .num { text-align: right; white-space: nowrap; }
+.core-diet-db-table .check-column { width: 28px; }
+.core-diet-db-more td { color: #646970; font-style: italic; }
+.core-diet-db-off td,
+.core-diet-db-off th { color: #8c8f94; }
+.core-diet-db-tag { display: inline-block; font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 8px; margin-left: 4px; vertical-align: 1px; white-space: nowrap; }
+.core-diet-db-tag-warn { background: #fcf0e3; color: #8a4a00; border: 1px solid #f0c18b; }
+.core-diet-db-tag-off { background: #f0f0f1; color: #50575e; border: 1px solid #c3c4c7; }
+.core-diet-db-tag-ok { background: #edfaef; color: #00691c; border: 1px solid #68de7c; }
+.core-diet-db-yes { color: #00691c; font-weight: 600; }
+.core-diet-db-core-table { margin: 4px 0 8px; }
+.core-diet-db-core-table th[scope=row] { width: 34%; }
+.core-diet-db-core-table td:last-child { text-align: right; white-space: nowrap; }
+.core-diet-db-core-table td:last-child .core-diet-db-out { text-align: left; white-space: normal; }
+.core-diet-db-count { font-size: 13px; margin: 6px 0 4px; color: #50575e; }
+.core-diet-db-count strong { font-size: 22px; color: #1d2327; font-weight: 600; margin-right: 2px; }
+.core-diet-db-breakdown { margin: 6px 0 8px; padding: 0; list-style: none; border-top: 1px solid #f0f0f1; }
+.core-diet-db-breakdown li { display: flex; gap: 6px; justify-content: space-between; padding: 4px 0; margin: 0; border-bottom: 1px solid #f0f0f1; }
+.core-diet-db-breakdown li > span { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; }
+.core-diet-db-details { margin: 8px 0; border: 1px solid #dcdcde; border-radius: 3px; padding: 6px 10px; background: #fcfcfc; }
+.core-diet-db-details summary { cursor: pointer; color: #2271b1; font-weight: 500; }
+.core-diet-db-details ul { margin: 8px 0 6px 18px; list-style: disc; }
+.core-diet-db-card-actions { margin: 12px 0 0; display: flex; gap: 8px; align-items: center; }
+.core-diet-db-card-actions .button-primary { white-space: normal; height: auto; line-height: 1.4; padding: 5px 12px; }
+.core-diet-db-bar { height: 12px; background: #f0f0f1; border-radius: 6px; margin: 22px 0 4px; position: relative; }
+.core-diet-db-bar span { display: block; height: 100%; background: #72aee6; border-radius: 6px; }
+.core-diet-db-bar span.core-diet-db-bar-over { background: #dba617; }
+.core-diet-db-bar-limit { position: absolute; top: -4px; bottom: -4px; width: 2px; background: #d63638; }
+.core-diet-db-bar-label { position: absolute; top: -19px; transform: translateX(-50%); font-size: 11px; font-weight: 600; color: #d63638; }
+.core-diet-db-origin tr.core-diet-db-hl td { background: #f0f6fc; }
+.core-diet-db-origin td:first-child { width: 38%; }
+.core-diet-db-checks { margin: 8px 0; padding: 0; list-style: none; }
+.core-diet-db-checks li { margin: 4px 0; }
+.core-diet-db-checks select { width: auto; min-width: 64px; margin: 0 4px; }
+.core-diet-db-last { margin-top: 10px !important; color: #50575e; }
+.core-diet-db-last .dashicons { font-size: 16px; width: 16px; height: 16px; vertical-align: -3px; }
+.core-diet-db-inline-sel { margin: 8px 0; }
+.core-diet-db-inline-sel select { display: inline-block; width: auto; min-width: 64px; margin: 0 4px; vertical-align: middle; }
+.core-diet-db-sched select { margin-right: 6px; }
+.core-diet-db-block { border-top: 1px solid #f0f0f1; margin-top: 16px; padding-top: 12px; }
+.core-diet-db-h { font-size: 13.5px; margin: 0 0 6px; color: #1d2327; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.core-diet-db-preview { position: relative; border: 1px dashed #a7aaad; border-radius: 3px; padding: 22px 12px 6px; background: #f6f7f7; margin: 6px 0 4px; }
+.core-diet-db-preview-tag { position: absolute; top: 4px; left: 10px; font-size: 10.5px; font-weight: 600; color: #646970; text-transform: uppercase; letter-spacing: .03em; }
+.core-diet-db-preview .notice { margin: 4px 0 6px; }
+.core-diet-db-roles-table td:last-child { width: 34%; }
+.core-diet-db-rules { background: #fcf9e8; border: 1px solid #f0e6b0; border-radius: 3px; padding: 6px 12px; margin: 10px 0; }
+.core-diet-db-rules p { margin: 4px 0; }
+.core-diet-db-rules ul { margin: 4px 0 6px 18px; list-style: disc; }
+.core-diet-db-rules li { margin: 3px 0; }
+.core-diet-db-conflict td { background: #fcf0e3 !important; }
+.core-diet-db-scope { margin-top: 12px; }
+.core-diet-db-scope td { vertical-align: top; width: 50%; }
+.core-diet-db-scope ul { margin: 2px 0 2px 16px; list-style: disc; }
+.core-diet-db-scope li { margin: 3px 0; }
+.core-diet-db-recover-table td:nth-child(2),
+.core-diet-db-recover-table td:nth-child(3),
+.core-diet-db-recover-table td:last-child { white-space: nowrap; }
+.core-diet-db-secs-all { margin: -4px 0 6px; font-size: 12.5px; }
+.core-diet-db .core-diet-db-sec-head { display: flex; align-items: center; gap: 4px 14px; flex-wrap: wrap; }
+.core-diet-db .core-diet-db-sec-head .core-diet-section-title { line-height: 1.4; }
+.core-diet-db-sec-toggle { background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; text-align: left; }
+.core-diet-db-sec-toggle:hover,
+.core-diet-db-sec-toggle:focus { color: #2271b1; }
+.core-diet-db-sec-toggle .dashicons { font-size: 18px; width: 18px; height: 18px; transition: transform .15s; color: #646970; }
+.core-diet-db-closed .core-diet-db-sec-toggle .dashicons { transform: rotate(-90deg); }
+.core-diet-db-closed .core-diet-db-sec-body { display: none; }
+.core-diet-db-closed .core-diet-db-sec-head { padding-bottom: 6px; border-bottom: 1px solid #dcdcde; }
+.core-diet-db-sec-sum { color: #646970; font-size: 13px; line-height: 1.4; }
+.core-diet-db-closed .core-diet-db-sec-sum { color: #1d2327; }
+.core-diet-db-toolbar { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 8px 0 4px; }
+.core-diet-db-toolbar select,
+.core-diet-db-toolbar input[type=search] { width: auto !important; max-width: 260px; min-height: 30px; margin: 0 !important; }
+.core-diet-db-toolbar .core-diet-db-search { min-width: 220px; }
+.core-diet-db-picked { margin-left: auto; color: #1d2327; font-weight: 600; }
+.core-diet-db-paged .tablenav { height: auto; margin: 4px 0; padding: 0; overflow: hidden; }
+.core-diet-db-paged .tablenav-pages { float: right; margin: 0; display: flex; align-items: center; gap: 8px; }
+.core-diet-db-paged .pagination-links .button { min-width: 28px; padding: 0 6px; line-height: 26px; min-height: 28px; }
+.core-diet-db-paged .paging-input { margin: 0 4px; }
+.core-diet-db-paged-table .check-column { width: 28px; padding: 6px 0 6px 10px !important; vertical-align: middle; }
+.core-diet-db-paged-table .check-column input { margin: 0 !important; }
+.core-diet-db-copy-state { margin: 4px 0 10px; padding: 6px 10px; border-left: 4px solid #d63638; background: #fcf0f1; font-size: 12.5px; }
+.core-diet-db-copy-state.core-diet-db-copy-ok { border-left-color: #00a32a; background: #edfaef; }
+.core-diet-db-copy-state .dashicons { font-size: 16px; width: 16px; height: 16px; vertical-align: -3px; }
+.core-diet-db-locked-note { margin: 0 0 12px !important; }
+.core-diet-db-locked-note .button-link { vertical-align: baseline; }
+.core-diet-db-sched-fields { border: 0; margin: 0; padding: 0; min-width: 0; }
+.core-diet-db-sched-fields[disabled] { opacity: .6; }

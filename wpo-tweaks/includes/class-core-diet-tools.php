@@ -671,7 +671,6 @@ class Core_Diet_Tools {
 			'preload_logo'               => array( 0, 0, 0 ),
 			'optimize_feeds'             => array( 0, 0, 0 ),
 			'disable_pdf_previews'       => array( 0, 0, 0 ),
-			'clean_transients'           => array( 0, 0, 2 ),
 			'enhance_images'             => array( 2, 0, 0 ),
 			'add_image_dimensions'       => array( 0, 0, 0 ),
 			'optimize_comment_queries'   => array( 0, 0, 1 ),
@@ -778,9 +777,17 @@ class Core_Diet_Tools {
 
 		$tab = isset( $_POST['tab'] ) ? sanitize_key( wp_unslash( $_POST['tab'] ) ) : '';
 
-		$allowed_tabs = array( 'light', 'moderate', 'strict', 'cache', 'widgets', 'emails' );
+		$allowed_tabs = array( 'light', 'moderate', 'strict', 'cache', 'database', 'widgets', 'emails' );
 		if ( ! in_array( $tab, $allowed_tabs, true ) ) {
 			wp_send_json_error( __( 'Invalid tab.', 'wpo-tweaks' ) );
+		}
+
+		// The Data tab keeps its settings in an option of its own (the
+		// scheduled cleanups); nothing it deleted comes back from here.
+		if ( 'database' === $tab && class_exists( 'Core_Diet_Db' ) ) {
+			update_option( Core_Diet_Db::OPTION, Core_Diet_Db::defaults() );
+			set_transient( 'core_diet_restored_notice_' . get_current_user_id(), $tab, MINUTE_IN_SECONDS );
+			wp_send_json_success();
 		}
 
 		$tab_keys = Core_Diet_Settings::get_tab_keys( $tab );
@@ -1386,13 +1393,14 @@ class Core_Diet_Tools {
 	/**
 	 * The tasks DietPress leaves to WordPress cron, and where each one stands.
 	 *
-	 * The daily cleanup of transients had no card anywhere: it was scheduled
-	 * when its option was switched on and nothing ever said whether it ran. The
-	 * page cache cleanup has its own card on the Cache tab and is listed here
-	 * too, so there is one place that answers "is cron doing its job?".
+	 * The page cache cleanup has its own card on the Cache tab, and the
+	 * database cleanups theirs on the Data tab; both are listed here too, so
+	 * there is one place that answers "is cron doing its job?". Until 3.8.x the
+	 * first row was the daily cleanup of transients, retired in 3.9.0 because
+	 * WordPress already does it.
 	 *
 	 * Each entry is read after the plugin has had its chance to schedule it on
-	 * this very request (Core_Diet_Database::init() and
+	 * this very request (Core_Diet_Db::sync_schedule() and
 	 * Core_Diet_Cache::maybe_schedule_gc()), so one that is still missing was
 	 * refused or removed again.
 	 *
@@ -1402,14 +1410,18 @@ class Core_Diet_Tools {
 		$frequencies = Core_Diet_Schedule::get_frequencies();
 		$tasks       = array();
 
-		$transients_on = Core_Diet_Settings::get_instance()->is_enabled( 'clean_transients' );
-		$tasks[]       = array(
-			'id'        => 'transients',
-			'label'     => Core_Diet_Settings::get_field_label( 'clean_transients' ),
-			'frequency' => $frequencies['daily'],
-			'on'        => $transients_on,
-			'state'     => $transients_on ? Core_Diet_Schedule::describe( wp_next_scheduled( 'core_diet_clean_transients' ) ) : null,
-		);
+		if ( class_exists( 'Core_Diet_Db' ) ) {
+			$db_settings = Core_Diet_Db::get_settings();
+			$long        = Core_Diet_Schedule::get_long_frequencies();
+			$db_on       = ! empty( $db_settings['enabled'] );
+			$tasks[]     = array(
+				'id'        => 'database',
+				'label'     => __( 'Scheduled database cleanups', 'wpo-tweaks' ),
+				'frequency' => isset( $long[ $db_settings['frequency'] ] ) ? $long[ $db_settings['frequency'] ] : '',
+				'on'        => $db_on,
+				'state'     => $db_on ? Core_Diet_Schedule::describe( wp_next_scheduled( Core_Diet_Db::CRON_HOOK ) ) : null,
+			);
+		}
 
 		if ( class_exists( 'Core_Diet_Cache' ) && class_exists( 'Core_Diet_Cache_Settings' ) ) {
 			$cache_on  = Core_Diet_Cache::is_enabled();
@@ -1450,8 +1462,8 @@ class Core_Diet_Tools {
 
 			$causes[ $cause ] = true;
 
-			if ( 'transients' === $task['id'] ) {
-				$costs[] = __( 'A late cleanup of transients breaks nothing: WordPress never uses an expired transient, they only take up room in the database until the cleanup runs.', 'wpo-tweaks' );
+			if ( 'database' === $task['id'] ) {
+				$costs[] = __( 'A late database cleanup breaks nothing: old revisions, spam and orphan rows only take up room in the database until the cleanup runs.', 'wpo-tweaks' );
 			} elseif ( 'cache' === $task['id'] ) {
 				$costs[] = __( 'A late cleanup of the page cache does not reach visitors: an expired page is never served, it is rebuilt on its next visit. Expired copies only take up disk space until the cleanup runs.', 'wpo-tweaks' );
 			}

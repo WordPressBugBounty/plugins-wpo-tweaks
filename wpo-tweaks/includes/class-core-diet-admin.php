@@ -36,6 +36,7 @@ class Core_Diet_Admin {
 				'moderate' => __( 'Moderate', 'wpo-tweaks' ),
 				'strict'   => __( 'Strict', 'wpo-tweaks' ),
 				'cache'    => __( 'Cache', 'wpo-tweaks' ),
+				'database' => __( 'Data', 'wpo-tweaks' ),
 				'widgets'  => __( 'Widgets', 'wpo-tweaks' ),
 				'emails'   => __( 'Emails', 'wpo-tweaks' ),
 				'tools'    => __( 'Tools', 'wpo-tweaks' ),
@@ -181,9 +182,14 @@ class Core_Diet_Admin {
 		// carries the .htaccess options, which live in the shared settings, and
 		// its own option is registered in the same settings group so one save
 		// button stores both. Its purge and test controls run over AJAX, so
-		// they need no form of their own.
-		$settings_tabs = array( 'light', 'moderate', 'strict', 'cache', 'widgets', 'emails' );
+		// they need no form of their own. The Data tab is in it for the same
+		// reason: its scheduled cleanups are settings, and everything else on it
+		// runs over AJAX with inputs that carry no name, so they never post.
+		$settings_tabs = array( 'light', 'moderate', 'strict', 'cache', 'database', 'widgets', 'emails' );
 		$ajax_tabs     = array( 'scale', 'tools' );
+		// The Data tab saves only its schedule, with a button of its own inside
+		// that card: the general pair would read as if it saved the cleanups.
+		$own_button_tabs = array_merge( $ajax_tabs, array( 'database' ) );
 		?>
 		<div class="wrap core-diet-wrap">
 			<h1>
@@ -281,6 +287,9 @@ class Core_Diet_Admin {
 											$cache_admin->render_tab( $this );
 										}
 										break;
+									case 'database':
+										Core_Diet_Db_Admin::render_tab();
+										break;
 									case 'widgets':
 										$this->render_tab_widgets();
 										break;
@@ -294,7 +303,7 @@ class Core_Diet_Admin {
 						}
 						?>
 
-						<div class="core-diet-submit-wrap<?php echo in_array( $current_tab, $ajax_tabs, true ) ? ' core-diet-hidden' : ''; ?>">
+						<div class="core-diet-submit-wrap<?php echo in_array( $current_tab, $own_button_tabs, true ) ? ' core-diet-hidden' : ''; ?>">
 							<?php submit_button( __( 'Save settings', 'wpo-tweaks' ) ); ?>
 							<button type="button" id="core-diet-restore-defaults" class="button button-link-delete">
 								<?php echo esc_html__( 'Restore defaults', 'wpo-tweaks' ); ?>
@@ -450,7 +459,6 @@ class Core_Diet_Admin {
 			'preload_logo'          => __( 'Preload the site logo (LCP)', 'wpo-tweaks' ),
 			'optimize_feeds'        => __( 'Optimize RSS feeds', 'wpo-tweaks' ),
 			'disable_pdf_previews'  => __( 'Disable PDF thumbnail previews', 'wpo-tweaks' ),
-			'clean_transients'      => __( 'Clean expired transients daily', 'wpo-tweaks' ),
 		);
 		$this->render_card_group( $perf_fields );
 

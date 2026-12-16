@@ -64,6 +64,11 @@ class Core_Diet {
 		require_once CORE_DIET_DIR . 'includes/class-core-diet-database.php';
 		require_once CORE_DIET_DIR . 'includes/class-core-diet-htaccess.php';
 
+		// The Data tab. Only its light part is loaded here; the rest loads when
+		// one of its hooks fires (Core_Diet_Db::load()).
+		require_once CORE_DIET_DIR . 'includes/class-core-diet-schedule.php';
+		require_once CORE_DIET_DIR . 'includes/database/class-core-diet-db.php';
+
 		// Keep the ayudawp_wpotweaks_* filters from 2.x working (bridge).
 		require_once CORE_DIET_DIR . 'includes/legacy-filters.php';
 	}
@@ -163,6 +168,8 @@ class Core_Diet {
 		$perf_fonts->init();
 		$database->init();
 		$htaccess->init();
+
+		Core_Diet_Db::init();
 	}
 
 	/**
@@ -179,6 +186,9 @@ class Core_Diet {
 		require_once CORE_DIET_DIR . 'includes/class-core-diet-admin.php';
 		require_once CORE_DIET_DIR . 'includes/class-core-diet-tools.php';
 		require_once CORE_DIET_DIR . 'includes/class-core-diet-promo-banner.php';
+		require_once CORE_DIET_DIR . 'includes/database/class-core-diet-db-admin.php';
+
+		Core_Diet_Db_Admin::init();
 
 		$admin = new Core_Diet_Admin();
 		$tools = new Core_Diet_Tools();
@@ -238,6 +248,12 @@ class Core_Diet {
 			Core_Diet_Cache_Accelerator::sync();
 		}
 
+		// The Data tab: its settings, and the purge of what is kept aside,
+		// which deactivating unscheduled.
+		Core_Diet_Db::load();
+		Core_Diet_Db::install();
+		Core_Diet_Db_Recoverable::ensure_purge();
+
 		// Store version for future upgrades.
 		update_option( 'core_diet_version', CORE_DIET_VERSION );
 
@@ -266,6 +282,12 @@ class Core_Diet {
 			Core_Diet_Random_Content::deactivate( (bool) $network_wide );
 		}
 
+		// The scheduled cleanups of the Data tab. Before the capability check
+		// for the same reason: it only stops things.
+		if ( class_exists( 'Core_Diet_Db' ) ) {
+			Core_Diet_Db::deactivate();
+		}
+
 		if ( ! current_user_can( 'activate_plugins' ) ) {
 			return;
 		}
@@ -275,7 +297,7 @@ class Core_Diet {
 		delete_transient( 'core_diet_security_removed_notice' );
 		delete_transient( 'core_diet_html_maxage_notice' );
 
-		// Unschedule the transient-cleanup cron event.
+		// Unschedule the transient-cleanup event of 3.8.x and earlier.
 		wp_clear_scheduled_hook( 'core_diet_clean_transients' );
 
 		// Remove our .htaccess rules so they do not linger while inactive.
@@ -316,6 +338,16 @@ class Core_Diet {
 		// disk with the value this very function is about to change.
 		self::migrate_html_maxage_default();
 
+		// 3.9.0 retired "Clean expired transients daily": WordPress already
+		// runs delete_expired_transients() every day (wp-admin/admin.php), and
+		// the Data tab can bring it forward.
+		self::retire_clean_transients();
+
+		// Settings of the Data tab and the autoload owners index, present and
+		// autoloaded from the start.
+		Core_Diet_Db::load();
+		Core_Diet_Db::install();
+
 		$htaccess = new Core_Diet_Htaccess( Core_Diet_Settings::get_instance() );
 
 		// One-time removal of legacy on-disk artifacts: the old wp-config.php
@@ -352,6 +384,20 @@ class Core_Diet {
 
 		// Mark this version as fully upgraded.
 		update_option( 'core_diet_version', CORE_DIET_VERSION );
+	}
+
+	/**
+	 * Take out the daily transient cleanup retired in 3.9.0: its event and its
+	 * key in the stored settings.
+	 */
+	private static function retire_clean_transients() {
+		wp_clear_scheduled_hook( 'core_diet_clean_transients' );
+
+		$settings = get_option( 'core_diet_settings', array() );
+		if ( is_array( $settings ) && array_key_exists( 'clean_transients', $settings ) ) {
+			unset( $settings['clean_transients'] );
+			update_option( 'core_diet_settings', $settings );
+		}
 	}
 
 	/**

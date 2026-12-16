@@ -3,6 +3,18 @@ DietPress — Full changelog
 For each release, see the entries below. The latest version is always at the top.
 The current release notes also live in readme.txt under "== Changelog ==".
 
+= 3.9.0 =
+* New: Data tab, between Cache and Widgets. It shows where the weight of your database is and cleans only what you choose, in sections that fold and remember how each user leaves them.
+* New: Download a copy of the database before cleaning, full or by tables. Nothing on the tab can be deleted until you download one with every WordPress table, and the delete buttons stay unlocked for 2 hours after it. DietPress downloads copies, it does not restore them: you restore them with your host tools.
+* New: Settings that load on every visit. Site Health warns when they pass 781 KB, and the tab shows whose they are. With one button, the settings of deactivated plugins and of those that are gone stop loading on every visit; the large settings of active plugins can be chosen one by one. Nothing is deleted, everything can be undone from No longer loaded on every visit, and activating a plugin again gives its settings their autoload back at that moment.
+* New: What WordPress never cleans: old revisions keeping the last ones you choose, spam, data of content that no longer exists and categories and tags assigned to deleted content. Each card says what is lost.
+* New: For you to decide, one by one: roles without users and the settings of plugins and themes that are gone. Core roles, the role for new users and those of installed plugins are never offered. What you delete here is kept aside for 30 days under Recoverable, so you can bring it back.
+* New: Scheduled cleanups, weekly or monthly, off by default. They do not ask for a copy, because they run with nobody there to download it, and the section says so: switch them on only if your host makes daily backups.
+* New: The ten largest tables, with whose each one seems to be, and a button to optimize MyISAM tables that have unused room. InnoDB does not need it.
+* New: On a network, each site cleans its own tables. The copy, deleting roles, user data and the schedule are only for the network administrator.
+* Improved: Clean expired transients daily leaves the Light tab. WordPress already deletes expired transients every day, so updating unschedules the DietPress event; the Data tab shows the next run and can bring it forward.
+* Improved: DietPress now requires WordPress 6.4 or later.
+
 = 3.8.1 =
 * Improved: Disable random post URLs rebuilds the permalink rules once more a minute after the option changes. A request already running when it changed could store them with the previous setting, and turning the option off then left /random/ with a 404 until the permalinks were saved again.
 * Improved: With Disable random post URLs on, reading the permalink rules on each request is a little cheaper.

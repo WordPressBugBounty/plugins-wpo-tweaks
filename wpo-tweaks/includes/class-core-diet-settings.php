@@ -589,7 +589,6 @@ class Core_Diet_Settings {
 			'add_image_dimensions'      => true,
 
 			// --- Performance: database ---
-			'clean_transients'          => true,
 			'optimize_comment_queries'  => true,
 			'optimize_main_queries'     => true,
 
@@ -682,7 +681,7 @@ class Core_Diet_Settings {
 			'selective_revslider', 'selective_tablepress', 'selective_smash_balloon',
 			'selective_formidable', 'selective_everest_forms',
 			'enhance_images', 'add_image_dimensions',
-			'clean_transients', 'optimize_comment_queries', 'optimize_main_queries',
+			'optimize_comment_queries', 'optimize_main_queries',
 			'critical_css_inline', 'critical_css_defer',
 			// The three htaccess_expires_* lifetimes are NOT here: they are
 			// selects, and a boolean cast would turn any submitted string into
@@ -916,7 +915,6 @@ class Core_Diet_Settings {
 						'preload_logo',
 						'optimize_feeds',
 						'disable_pdf_previews',
-						'clean_transients',
 					)
 				);
 
@@ -1091,7 +1089,6 @@ class Core_Diet_Settings {
 			'preload_logo'               => __( 'Preload the site logo (LCP)', 'wpo-tweaks' ),
 			'optimize_feeds'             => __( 'Optimize RSS feeds', 'wpo-tweaks' ),
 			'disable_pdf_previews'       => __( 'Disable PDF thumbnail previews', 'wpo-tweaks' ),
-			'clean_transients'           => __( 'Clean expired transients daily', 'wpo-tweaks' ),
 			'enhance_images'             => __( 'Enhance image loading attributes', 'wpo-tweaks' ),
 			'add_image_dimensions'       => __( 'Add missing image dimensions (CLS)', 'wpo-tweaks' ),
 			'optimize_comment_queries'   => __( 'Optimize comment queries', 'wpo-tweaks' ),
@@ -1201,7 +1198,6 @@ class Core_Diet_Settings {
 			'disable_pdf_previews' => __( 'Stops WordPress from generating fallback thumbnail previews for uploaded PDFs. Saves disk space and processing time.', 'wpo-tweaks' ),
 			'enhance_images' => __( 'Adds fetchpriority="high" and decoding="async" to the first image (or logo), and loading="lazy" with fetchpriority="low" to later images. Existence checks ensure it never overrides attributes already set by core, themes or other plugins.', 'wpo-tweaks' ),
 			'add_image_dimensions' => __( 'Adds missing width and height attributes to images and picture fallbacks in content and thumbnails, using attachment metadata or a getimagesize lookup. Skips external images and SVGs and caches results to reduce layout shift (CLS).', 'wpo-tweaks' ),
-			'clean_transients' => __( 'Schedules a daily cron job that removes expired transients from the options table using core functions. Keeps the database lean.', 'wpo-tweaks' ),
 			'optimize_comment_queries' => __( 'Restricts front-end comment queries to approved comments only. Skips custom comment types so review plugins like CusRev or WooCommerce keep their own logic.', 'wpo-tweaks' ),
 			'optimize_main_queries' => __( 'Adds no_found_rows to archive and home queries when pagination is not needed, skipping the expensive row count. Excludes WooCommerce pages.', 'wpo-tweaks' ),
 			'critical_css_inline' => __( 'Prints a small block of critical CSS inline in the head so the page can start rendering before external stylesheets load. Cached in the object cache with a transient fallback. Filterable via dietpress_critical_css.', 'wpo-tweaks' ),

@@ -39,6 +39,40 @@ class Core_Diet_Schedule {
 	/** @var int Hour value meaning "no fixed hour". */
 	const AUTO_HOUR = -1;
 
+	/** @var string Schedule name of the monthly interval DietPress registers. */
+	const MONTHLY = 'core_diet_monthly';
+
+	/**
+	 * Register the monthly interval.
+	 *
+	 * On every request, not only in the admin: WP-Cron looks the interval up
+	 * when it moves an event to its next run (wp_reschedule_event(),
+	 * wp-includes/cron.php), and an event whose schedule is unknown at that
+	 * moment is dropped instead of moved.
+	 */
+	public static function init() {
+		add_filter( 'cron_schedules', array( __CLASS__, 'register_schedules' ) );
+	}
+
+	/**
+	 * Add the monthly interval to the ones WordPress knows.
+	 *
+	 * @param array $schedules Schedules.
+	 * @return array
+	 */
+	public static function register_schedules( $schedules ) {
+		if ( ! is_array( $schedules ) ) {
+			$schedules = array();
+		}
+		if ( ! isset( $schedules[ self::MONTHLY ] ) ) {
+			$schedules[ self::MONTHLY ] = array(
+				'interval' => MONTH_IN_SECONDS,
+				'display'  => __( 'Once a month (DietPress)', 'wpo-tweaks' ),
+			);
+		}
+		return $schedules;
+	}
+
 	/**
 	 * Frequencies on offer, by WordPress schedule name.
 	 *
@@ -54,6 +88,38 @@ class Core_Diet_Schedule {
 			'twicedaily' => __( 'Twice a day', 'wpo-tweaks' ),
 			'daily'      => __( 'Once a day', 'wpo-tweaks' ),
 		);
+	}
+
+	/**
+	 * Long frequencies, for tasks that should not run every day.
+	 *
+	 * "weekly" is registered by WordPress itself (wp_get_schedules(), 5.4+);
+	 * the monthly one by init() above.
+	 *
+	 * @return array Schedule name => label.
+	 */
+	public static function get_long_frequencies() {
+		return array(
+			'weekly'      => __( 'Once a week', 'wpo-tweaks' ),
+			self::MONTHLY => __( 'Once a month', 'wpo-tweaks' ),
+		);
+	}
+
+	/**
+	 * A frequency from either list, or the fallback.
+	 *
+	 * Used where a task is scheduled, so a long frequency is not folded into
+	 * the short fallback on its way to WP-Cron.
+	 *
+	 * @param mixed  $value    Value.
+	 * @param string $fallback Value to use when it is not one on offer.
+	 * @return string
+	 */
+	public static function sanitize_any_frequency( $value, $fallback = 'twicedaily' ) {
+		$value = is_string( $value ) ? $value : '';
+		$known = array_merge( self::get_frequencies(), self::get_long_frequencies() );
+
+		return array_key_exists( $value, $known ) ? $value : $fallback;
 	}
 
 	/**
@@ -100,7 +166,7 @@ class Core_Diet_Schedule {
 	 * @return bool Whether the event was (re)scheduled on this call.
 	 */
 	public static function ensure( $hook, $frequency, $hour ) {
-		$frequency = self::sanitize_frequency( $frequency );
+		$frequency = self::sanitize_any_frequency( $frequency );
 		$hour      = self::sanitize_hour( $hour );
 		$event     = wp_get_scheduled_event( $hook );
 
@@ -135,7 +201,7 @@ class Core_Diet_Schedule {
 	 * @param int    $hour      Hour of the site, or AUTO_HOUR.
 	 */
 	public static function reschedule( $hook, $frequency, $hour ) {
-		$frequency = self::sanitize_frequency( $frequency );
+		$frequency = self::sanitize_any_frequency( $frequency );
 		$hour      = self::sanitize_hour( $hour );
 
 		wp_clear_scheduled_hook( $hook );

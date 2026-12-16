@@ -3,8 +3,8 @@
  * Plugin Name:       DietPress – Page Cache, Speed & Performance Optimization
  * Plugin URI:        https://servicios.ayudawp.com
  * Description:       Put your WordPress on a diet and speed it up. Disable unnecessary core features and enable performance optimizations, fully configurable.
- * Version:           3.8.1
- * Requires at least: 6.3
+ * Version:           3.9.0
+ * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            Fernando Tellado
  * Author URI:        https://ayudawp.com
@@ -69,7 +69,7 @@ if ( class_exists( 'Core_Diet', false ) ) {
 }
 
 // Plugin constants.
-define( 'CORE_DIET_VERSION', '3.8.1' );
+define( 'CORE_DIET_VERSION', '3.9.0' );
 define( 'CORE_DIET_FILE', __FILE__ );
 define( 'CORE_DIET_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CORE_DIET_URL', plugin_dir_url( __FILE__ ) );
@@ -84,7 +84,7 @@ function dietpress_meets_requirements() {
 	if ( version_compare( PHP_VERSION, '7.4', '<' ) ) {
 		return false;
 	}
-	if ( version_compare( get_bloginfo( 'version' ), '6.3', '<' ) ) {
+	if ( version_compare( get_bloginfo( 'version' ), '6.4', '<' ) ) {
 		return false;
 	}
 	return true;
@@ -100,7 +100,7 @@ if ( ! dietpress_meets_requirements() ) {
  */
 function dietpress_requirements_notice() {
 	echo '<div class="notice notice-error"><p>';
-	echo esc_html__( 'DietPress requires PHP 7.4+ and WordPress 6.3+.', 'wpo-tweaks' );
+	echo esc_html__( 'DietPress requires PHP 7.4+ and WordPress 6.4+.', 'wpo-tweaks' );
 	echo '</p></div>';
 }
 

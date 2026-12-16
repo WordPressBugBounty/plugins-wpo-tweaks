@@ -2,7 +2,7 @@
 /**
  * DietPress database optimization features.
  *
- * Database cleanup and query optimizations.
+ * Query optimizations. The cleanups live in the Data tab (includes/database/).
  *
  * @package DietPress
  */
@@ -27,18 +27,9 @@ class Core_Diet_Database {
 	 * Initialize hooks for enabled features.
 	 */
 	public function init() {
-		if ( $this->settings->is_enabled( 'clean_transients' ) ) {
-			// Schedule transient cleanup if not already scheduled.
-			if ( ! wp_next_scheduled( 'core_diet_clean_transients' ) ) {
-				wp_schedule_event( time(), 'daily', 'core_diet_clean_transients' );
-			}
-		} elseif ( wp_next_scheduled( 'core_diet_clean_transients' ) ) {
-			// Feature disabled: clear any previously scheduled cleanup.
-			wp_clear_scheduled_hook( 'core_diet_clean_transients' );
-		}
-
-		// Always register the callback so the event runs when due.
-		add_action( 'core_diet_clean_transients', array( $this, 'clean_expired_transients' ) );
+		// The daily transient cleanup lived here until 3.8.x. WordPress already
+		// runs delete_expired_transients() every day (wp-admin/admin.php), so it
+		// was retired in 3.9.0; the Data tab can bring that run forward.
 
 		if ( $this->settings->is_enabled( 'optimize_comment_queries' ) ) {
 			add_filter( 'comments_clauses', array( $this, 'optimize_comments_query' ), 10, 2 );
@@ -47,29 +38,6 @@ class Core_Diet_Database {
 		if ( $this->settings->is_enabled( 'optimize_main_queries' ) ) {
 			add_action( 'pre_get_posts', array( $this, 'optimize_queries' ) );
 		}
-	}
-
-	/**
-	 * Clean expired transients using WordPress methods.
-	 */
-	public function clean_expired_transients() {
-		// Use cache to prevent multiple executions
-		$cache_key = 'core_diet_cleaning_transients';
-		if ( wp_cache_get( $cache_key ) ) {
-			return; // Already running
-		}
-
-		// Mark as running
-		wp_cache_set( $cache_key, true, '', 300 ); // 5 minutes
-
-		// Use WordPress functions for cleaning transients
-		delete_expired_transients();
-
-		// Clear cache after operation
-		wp_cache_delete( $cache_key );
-
-		// Cache that cleanup completed
-		wp_cache_set( 'core_diet_last_transient_cleanup', time(), '', HOUR_IN_SECONDS );
 	}
 
 	/**

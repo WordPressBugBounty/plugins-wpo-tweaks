@@ -62,8 +62,39 @@ delete_transient( 'core_diet_activation_notice' );
 delete_transient( 'core_diet_security_removed_notice' );
 delete_transient( 'core_diet_html_maxage_notice' );
 
-// Unschedule the transient-cleanup cron event.
+// Unschedule the transient-cleanup cron event, retired in 3.9.0.
 wp_clear_scheduled_hook( 'core_diet_clean_transients' );
+
+// Data tab. Settings it stopped loading on every visit load again, so deleting
+// DietPress leaves them as they were before it touched them.
+$dietpress_autoload_off = get_option( 'core_diet_db_autoload_off' );
+if ( is_array( $dietpress_autoload_off ) && $dietpress_autoload_off && function_exists( 'wp_set_option_autoload_values' ) ) {
+	wp_set_option_autoload_values( array_fill_keys( array_map( 'strval', array_keys( $dietpress_autoload_off ) ), true ) );
+}
+delete_option( 'core_diet_db_autoload_off' );
+delete_option( 'core_diet_db_autoload_owners' );
+delete_option( 'core_diet_db_settings' );
+delete_option( 'core_diet_db_last_run' );
+delete_transient( 'core_diet_db_autoload_notice' );
+wp_clear_scheduled_hook( 'core_diet_db_cleanup' );
+wp_clear_scheduled_hook( 'core_diet_db_cleanup_more' );
+wp_clear_scheduled_hook( 'core_diet_db_purge' );
+
+// What was kept aside to recover goes with the plugin, and so does any copy
+// left in its temporary folder.
+require_once plugin_dir_path( __FILE__ ) . 'includes/database/class-core-diet-db.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/database/class-core-diet-db-recoverable.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/database/class-core-diet-db-backup.php';
+if ( class_exists( 'Core_Diet_Db_Recoverable' ) ) {
+	Core_Diet_Db_Recoverable::delete_all();
+}
+if ( class_exists( 'Core_Diet_Db_Backup' ) ) {
+	Core_Diet_Db_Backup::delete_dir();
+}
+
+// Each user's folded sections of the Data tab.
+global $wpdb;
+delete_metadata( 'user', 0, $wpdb->get_blog_prefix() . 'core_diet_db_sections', '', true );
 
 // And the second rewrite-rules deletion after a change of the random URLs option.
 wp_clear_scheduled_hook( 'core_diet_random_rules_resync' );

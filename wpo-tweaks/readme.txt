@@ -1,10 +1,10 @@
 === DietPress – Page Cache, Speed & Performance Optimization ===
 Contributors: fernandot, ayudawp
 Tags: performance, cache, optimization, cleanup, speed
-Requires at least: 6.3
+Requires at least: 6.4
 Requires PHP: 7.4
 Tested up to: 7.2
-Stable tag: 3.8.1
+Stable tag: 3.9.0
 License: GPLv2+
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -57,7 +57,8 @@ It also changes how much traffic your hosting can take at once. In the same test
 * Selective third-party loading: WooCommerce, Contact Form 7, block library, Slider Revolution, TablePress, Smash Balloon, Formidable Forms and Everest Forms assets only load where they are used (opt-in)
 * RSS feed optimization (cache headers and item limit)
 * Server rules in .htaccess: browser caching with a configurable lifetime for media, for styles and scripts and for fonts, GZIP and Brotli compression, immutable cache headers, CORS for fonts and keep-alive (master switch plus per-feature toggles)
-* Database maintenance: daily expired-transient cleanup and safe query optimizations
+* Data tab: see where the weight of your database is, download a copy first, stop loading on every visit the settings of plugins you no longer use, and clean revisions, spam, orphan data, roles and leftovers of removed plugins, with 30 days to recover what you delete
+* Safe query optimizations for comments and the main query
 * Page cache: store each page on disk and serve it to anonymous visitors without building it again, with automatic purging, gzip precompression, a cleanup schedule you choose and a status panel that says whether it is working, plus an accelerator that lets Apache or nginx serve those pages without starting PHP (opt-in, in its own tab)
 
 **2. Put WordPress on a diet (risk-based, opt-in)**
@@ -311,28 +312,26 @@ With the accelerator on, the cookies, media types and URL patterns those filters
 
 == Changelog ==
 
-= 3.8.1 =
-Fixes for Enhance image loading attributes, which could repeat an attribute, break a data-loading one or drop the image address, and a sturdier Disable random post URLs and settings import.
+= 3.9.0 =
+New Data tab: see where the weight of your database is, download a copy first and clean only what you choose, with settings that no longer load on every visit. Clean expired transients leaves the Light tab, since WordPress already does it daily. Requires WordPress 6.4.
 
-* Improved: Disable random post URLs rebuilds the permalink rules once more a minute after the option changes. A request already running when it changed could store them with the previous setting, and turning the option off then left /random/ with a 404 until the permalinks were saved again.
-* Improved: With Disable random post URLs on, reading the permalink rules on each request is a little cheaper.
-* Improved: Importing settings checks that the upload went through before reading the file, and refuses files over 1 MB without reading them: a DietPress export is a few KB.
-* Fix: Enhance image loading attributes added loading, fetchpriority or decoding a second time when the image already had it in capitals or with spaces around the equals sign, and an image marked as high priority that way could be lazy loaded.
-* Fix: Enhance image loading attributes, when taking lazy loading off the first image, also cut the end off an attribute such as data-loading, and when the alt text contained loading= it took the address of the image away with it. It also took data-loading, or a loading= written in the alt text, for the loading attribute, so that image was left without lazy loading. The attributes are now read the way the browser reads them.
-
-= 3.8.0 =
-Ready for WordPress 7.2. A new Light option turns off its random post URLs, and the login screen prefetches the files the dashboard really loads. Importing settings now works on Windows servers.
-
-* New: Disable random post URLs, in the Light tab. WordPress 7.2 sends /random/, and ?random on the home page or any archive, to a random post. The address is translated to the language of the site (/aleatorio/ in Spanish) and can be changed under Settings > Permalinks. These requests are never cached, so each one loads WordPress and runs its queries, whoever sends it. With the option on, /random/ is treated like any other address, ?random is ignored and the field for the address leaves Settings > Permalinks. Turning it on or off takes effect at once, with no need to save the permalinks, and deactivating DietPress gives the addresses back. It is off by default and shows only on WordPress versions that have these addresses.
-* Improved: With Remove version parameter from assets on, which is the default, the login screen keeps the version in the addresses of WordPress files. WordPress 7.2 prefetches the dashboard files from the login screen, and without the version they were not the ones the dashboard asks for, so they were downloaded twice. Pages for visitors lose the version as before.
-* Fix: Importing settings failed on every Windows server (Laragon, XAMPP, IIS) with Upload failed: the path of the uploaded file lost its backslashes. It now works there too.
+* New: Data tab, between Cache and Widgets. It shows where the weight of your database is and cleans only what you choose, in sections that fold and remember how each user leaves them.
+* New: Download a copy of the database before cleaning, full or by tables. Nothing on the tab can be deleted until you download one with every WordPress table, and the delete buttons stay unlocked for 2 hours after it. DietPress downloads copies, it does not restore them: you restore them with your host tools.
+* New: Settings that load on every visit. Site Health warns when they pass 781 KB, and the tab shows whose they are. With one button, the settings of deactivated plugins and of those that are gone stop loading on every visit; the large settings of active plugins can be chosen one by one. Nothing is deleted, everything can be undone from No longer loaded on every visit, and activating a plugin again gives its settings their autoload back at that moment.
+* New: What WordPress never cleans: old revisions keeping the last ones you choose, spam, data of content that no longer exists and categories and tags assigned to deleted content. Each card says what is lost.
+* New: For you to decide, one by one: roles without users and the settings of plugins and themes that are gone. Core roles, the role for new users and those of installed plugins are never offered. What you delete here is kept aside for 30 days under Recoverable, so you can bring it back.
+* New: Scheduled cleanups, weekly or monthly, off by default. They do not ask for a copy, because they run with nobody there to download it, and the section says so: switch them on only if your host makes daily backups.
+* New: The ten largest tables, with whose each one seems to be, and a button to optimize MyISAM tables that have unused room. InnoDB does not need it.
+* New: On a network, each site cleans its own tables. The copy, deleting roles, user data and the schedule are only for the network administrator.
+* Improved: Clean expired transients daily leaves the Light tab. WordPress already deletes expired transients every day, so updating unschedules the DietPress event; the Data tab shows the next run and can bring it forward.
+* Improved: DietPress now requires WordPress 6.4 or later.
 
 For older changelog entries, please check the [changelog.txt](https://plugins.svn.wordpress.org/wpo-tweaks/trunk/changelog.txt) file.
 
 == Upgrade Notice ==
 
-= 3.8.1 =
-Fixes for Enhance image loading attributes, which could repeat an attribute, break a data-loading one or drop the image address, and a sturdier Disable random post URLs and settings import.
+= 3.9.0 =
+New Data tab: see where the weight of your database is, download a copy first and clean only what you choose, with settings that no longer load on every visit. Clean expired transients leaves the Light tab, since WordPress already does it daily. Requires WordPress 6.4.
 
 == Support ==
 
